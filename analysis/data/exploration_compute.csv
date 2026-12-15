@@ -1,0 +1,13 @@
+block,group,training_flops,basis
+"Search up to the earlier locked model (shared trunk, smoke tests, 28 one-step probes, all routes)",search,2.8024936e19,furthest saved checkpoint of every branch; resumed runs count only the added steps; shared prefixes once
+Ordinary replay 5287110 and two strict seed-42 replays of the locked recipe,locked_replays,8.239623e18,2.746542e18 + 2 x 2.746541e18
+Controlled SFT pair,diagnostics,6.02902e17,2 x (740 + 3) SFT steps
+Short determinism diagnostics,diagnostics,1.3563e16,recorded training FLOPs of the successful paired trials
+"Target35 exploration (4 SFT branches, 2 RL ends)",post_lock,3.7204e16,shared strict training not counted again
+Parallel35 exploration (3 arms),post_lock,2.153764e18,sum of extra_train_flops of the 3 runs
+"Seed35 (init seeds 43 and 44, Focus SFT and RL; includes the submitted lineage)",post_lock,5.5084e18,successful branches
+Ordinary replay A 5322009 of the locked recipe,locked_replays,2.7465e18,one full lineage
+Verify36: ordinary replays B and C of the locked recipe,locked_replays,5.4929994e+18,2 x 2.7464997e18 (locked lineage)
+Verify36: two strict replays of the submitted recipe (RL to step 251),post_lock,5.4998006e+18,Verify36 total 1.09928e19 minus the two ordinary replays
+"Failed ordinary replay B (pretraining to step 4500, estimated)",locked_replays,1.8257e18,estimated from the step count at the same configuration
+Order2 SFT and partial RL (estimated),post_lock,3.051e17,RL100 approximated as twice the logged RL50

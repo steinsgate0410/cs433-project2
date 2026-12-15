@@ -1,0 +1,9 @@
+seed,standard_run,focus_run,subset,n,standard,focus,difference,lo,hi
+42,seed42_standard_rl251,seed42_focus_rl252,arithmetic,100,19,28,9,-2,20
+42,seed42_standard_rl251,seed42_focus_rl252,gsm8k_easy,73,9,15,6,1,12
+42,seed42_standard_rl251,seed42_focus_rl252,python_math,100,75,72,-3,-10,3
+42,seed42_standard_rl251,seed42_focus_rl252,mbpp_easy,45,2,3,1,-2,4
+44,seed44_standard_rl250,seed44_focus_rl251,arithmetic,100,42,52,10,1,19
+44,seed44_standard_rl250,seed44_focus_rl251,gsm8k_easy,73,16,13,-3,-11,5
+44,seed44_standard_rl250,seed44_focus_rl251,python_math,100,70,71,1,-3,5
+44,seed44_standard_rl250,seed44_focus_rl251,mbpp_easy,45,3,2,-1,-3,0

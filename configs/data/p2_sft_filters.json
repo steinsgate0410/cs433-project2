@@ -1,0 +1,18 @@
+{
+  "comment": "SFT sources for the 12/12 single-change arms (plan section P2). gsm8k_short (arm B) and magicoder_short (arm C) are rule-based selections of catalog conversations; metamathqa is arm D. Build into the same base dir as the other SFT sources: python -m scripts.prepare_data --config configs/data/p2_sft_filters.json",
+  "sft": {
+    "gsm8k_short": {
+      "registry": "gsm8k",
+      "filter": "nanochat.sft_filters:gsm8k_short",
+      "data_flops": 0,
+      "notes": "GSM8K train solutions with 1-2 calculator calls, final answer equal to the last calculator result, at most 4 lines."
+    },
+    "magicoder_short": {
+      "registry": "magicoder",
+      "filter": "nanochat.sft_filters:magicoder_short",
+      "data_flops": 0,
+      "notes": "Magicoder Python solutions with one parseable code block of at most 30 lines: one stdlib-only top-level function that returns a value, no class, no example calls."
+    },
+    "metamathqa": {"registry": "metamathqa"}
+  }
+}

@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+wandb/
+results/
+submission*/
+.env
+.DS_Store
+CS433_Focus_RL200*.zip
+.cs433-unpack-*/
+.pytest_cache/
+ac_splits/
+report/*.aux
+report/*.log
+report/*.blg
+report/*.bbl
+report/*.out

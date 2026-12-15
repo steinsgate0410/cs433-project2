@@ -1,0 +1,17 @@
+﻿stage,mode,step,different_inputs,different_losses,different_gradients,different_weights
+sft,control,1,0,0,83,80
+sft,control,2,0,16,91,91
+sft,strict,1,0,0,0,0
+sft,strict,2,0,0,0,0
+sft,strict,3,0,0,0,0
+sft,strict,4,0,0,0,0
+sft,strict,5,0,0,0,0
+sft,strict,6,0,0,0,0
+pt,control,1,0,0,1,1
+pt,control,2,0,0,87,82
+pt,strict,1,0,0,0,0
+pt,strict,2,0,0,0,0
+pt,strict,3,0,0,0,0
+pt,strict,4,0,0,0,0
+pt,strict,5,0,0,0,0
+pt,strict,6,0,0,0,0

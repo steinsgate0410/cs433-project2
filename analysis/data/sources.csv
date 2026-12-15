@@ -1,0 +1,43 @@
+file,archive_path,records
+public/focus_rl200.jsonl,experiment_results/verify36/f1/public-outputs.jsonl,638
+public/focus_rl200_replay.jsonl,experiment_results/verify36/f2/public-outputs.jsonl,638
+public/locked_5284644.jsonl,experiment_results/final_validation/results/confirm-dec11-freeze-5284644/full-public/outputs.jsonl,638
+public/ordinary_A_5322009.jsonl,experiment_results/repeat37/a/public-outputs.jsonl,638
+public/ordinary_B_5332513.jsonl,experiment_results/verify36/b/public-outputs.jsonl,638
+public/ordinary_C_5332514.jsonl,experiment_results/verify36/c/public-outputs.jsonl,638
+public/early_replay_5287110.jsonl,experiment_results/final_validation/results/dec11-replay-5287110/public-outputs.jsonl,638
+public/strict_seed42_a.jsonl,experiment_results/strict_pair_5287110/a/public-outputs.jsonl,638
+public/strict_seed42_b.jsonl,experiment_results/strict_pair_5287110/b/public-outputs.jsonl,638
+public/baseline.jsonl,experiment_results/kuma/shared/code/results/baseline_packaged_outputs.jsonl,638
+dev/seed42_standard_rl251.jsonl,experiment_results/target35/search/dev/strict-rl251.jsonl,318
+dev/seed42_focus_rl252.jsonl,experiment_results/target35/search/dev/focus-rl252.jsonl,318
+dev/seed43_standard_rl251.jsonl,experiment_results/seed35/43/dev/43-rl251.jsonl,318
+dev/seed44_standard_rl250.jsonl,experiment_results/seed35/44/dev/44-rl250.jsonl,318
+dev/seed44_focus_rl200.jsonl,experiment_results/seed35/focus/dev/focus-rl200.jsonl,318
+dev/seed44_focus_rl251.jsonl,experiment_results/seed35/focus/dev/focus-rl251.jsonl,318
+confirm/A740-12M.jsonl,experiment_results/final_validation/results/confirm-dec11-freeze-5284644/rl_np12_short_rl_12m_5284026_250/outputs.jsonl,320
+confirm/D-RL100.jsonl,experiment_results/final_validation/results/confirm-dec11-freeze-5284644/rl_np12_p2_meta10_740_5283363_rl_100/outputs.jsonl,320
+confirm/P2-RL200.jsonl,experiment_results/final_validation/results/confirm-dec11-freeze-5284644/rl_np12_p1_740_5276007_rl_200/outputs.jsonl,320
+confirm/A740-SFT.jsonl,experiment_results/final_validation/results/confirm-dec11-freeze-5284644/sft_np12_b1-length_740_5272869_740/outputs.jsonl,320
+confirm/SFT764.jsonl,experiment_results/final_validation/results/confirm-dec11-freeze-5284644/sft_np12_iso764_5284027_764/outputs.jsonl,320
+confirm/E2-6000.jsonl,experiment_results/final_validation/results/confirm-dec11-freeze-5284644/sft_np12_base_6000_5260102_370_370/outputs.jsonl,320
+confirm/M2.jsonl,experiment_results/final_validation/results/confirm-dec11-freeze-5284644/sft_np12_M2_5259705_370/outputs.jsonl,320
+confirm/M3.jsonl,experiment_results/final_validation/results/confirm-dec11-freeze-5284644/sft_np12_M3_5259698_370/outputs.jsonl,320
+confirm/E2-3000.jsonl,experiment_results/final_validation/results/confirm-dec11-freeze-5284644/sft_np12_base_3000_5263181_370_370/outputs.jsonl,320
+confirm/PM-20.jsonl,experiment_results/final_validation/results/confirm-dec11-freeze-5284644/sft_np12_PM-20_5259662_A2_170_170/outputs.jsonl,320
+confirm/chat51.jsonl,experiment_results/final_validation/results/confirm-dec11-freeze-5284644/sft_np12_M3_chat51_5259741_370/outputs.jsonl,320
+confirm/PM-100.jsonl,experiment_results/final_validation/results/confirm-dec11-freeze-5284644/sft_np12_PM-100_5259669_A2_170_170/outputs.jsonl,320
+focus_rl200_meta.json,experiment_results/verify36/f1/selected-meta.json,
+focus_data_manifest.json,experiment_results/verify36/f1/manifest.json,
+scores.csv,reports/CS433_Scores_20261215.csv,283
+focus_candidates/,experiment_results/seed35/focus/dev/focus-*.json(l),318 each
+focus_replays.json,"experiment_results/verify36/f1/ and f2/: checkpoints.json, matches.json, public-outputs.jsonl, job.out",
+dev_correct.csv,archive_path column of scores.csv (dev rows): per-item correctness on the 318 dev items in sorted id order,261
+exploration_compute.csv,compiled from the checkpoint ledgers and job records of every run (see its basis column); the two rows marked estimated are estimates,12
+determinism/by_step.csv,experiment_results/determinism_audit/by_step.csv,16
+determinism/control_vs_strict.csv,experiment_results/determinism_audit/control_vs_strict.csv,8
+determinism/isolated_attention.csv,experiment_results/determinism_audit/isolated_attention.csv,
+determinism/verification.json,experiment_results/determinism_audit/verification.json,
+pretraining_screen.csv,experiment_results/next1212/pretraining_screen.csv,7
+verify36_jobs.csv,experiment_results/verify36/status.txt (scheduler accounting of the four Verify36 jobs; one NVIDIA L40S each),4
+sft_screen.csv,"experiment_results/next1212/kuma/logs/ (Candidate token shares, see log column for filenames)",8

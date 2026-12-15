@@ -1,0 +1,204 @@
+{
+  "comparisons": {
+    "attn-control": {
+      "chain": [
+        "TransposeBackward0",
+        "ScaledDotProductFlashAttentionBackward0",
+        "TransposeBackward0",
+        "AccumulateGrad"
+      ],
+      "counts": {
+        "dk": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "dq": [
+          0,
+          1203,
+          1198,
+          1163,
+          1184,
+          1201
+        ],
+        "dv": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "fa3": false,
+      "fixture": "67166d842f3af5185c117190ed21a8055f44ad63a5f996aa3026a8c0e7263ab9"
+    },
+    "attn-strict": {
+      "chain": [
+        "TransposeBackward0",
+        "ScaledDotProductFlashAttentionBackward0",
+        "TransposeBackward0",
+        "AccumulateGrad"
+      ],
+      "counts": {
+        "dk": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "dq": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "dv": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "fa3": false,
+      "fixture": "67166d842f3af5185c117190ed21a8055f44ad63a5f996aa3026a8c0e7263ab9"
+    },
+    "pt-control": {
+      "initial_equal": true,
+      "passed": false,
+      "steps": 2
+    },
+    "pt-strict": {
+      "initial_equal": true,
+      "passed": true,
+      "steps": 6
+    },
+    "rl-strict": {
+      "ledger": {
+        "code_tokens": 96085.0,
+        "data": {
+          "rl": {
+            "gsm8k": "e03f6abf66c5ba950e6c2640156436f1f55d9b1f4acce45d08c777a286b96760",
+            "mbpp": "8261ef1acc2f7790fd286425fe61614cc118791fea6c8a88fb424415e6da0f82",
+            "tinygsm": "063b14ebd41271d7864b6ee92792b0f76bc4bb74729040fb49559e7cb0309eac"
+          }
+        },
+        "flops": 289808652499872.0,
+        "math_tokens": 196143.0,
+        "model_tag": "np12_short_rl_12m_5284026",
+        "parent": "sft:np12_b1-length_740_5272869:740",
+        "rollout_flops": 50496523631520.0,
+        "run": "dummy",
+        "stage": "rl",
+        "step": 6
+      },
+      "passed": true,
+      "same_ledger": true,
+      "same_logged_rewards": true,
+      "steps": [
+        6,
+        6
+      ],
+      "weights_changed": [],
+      "weights_sha256": "0bf4c7b7d8d01673ee947285799a211379434b7e2c7f6ac4ca96d651ba554798"
+    },
+    "sft-control": {
+      "initial_equal": true,
+      "passed": false,
+      "steps": 2
+    },
+    "sft-strict": {
+      "initial_equal": true,
+      "passed": true,
+      "steps": 6
+    }
+  },
+  "runs": {
+    "pt-control-1": {
+      "flops": 811442450202624,
+      "seconds": 66.51,
+      "steps": 2,
+      "tokens": 1048576
+    },
+    "pt-control-2": {
+      "flops": 811442450202624,
+      "seconds": 43.61,
+      "steps": 2,
+      "tokens": 1048576
+    },
+    "pt-strict-1": {
+      "flops": 2434327350607872,
+      "seconds": 88.18,
+      "steps": 6,
+      "tokens": 3145728
+    },
+    "pt-strict-2": {
+      "flops": 2434327350607872,
+      "seconds": 65.35,
+      "steps": 6,
+      "tokens": 3145728
+    },
+    "rl-strict-1": {
+      "flops": 289808652499872.0,
+      "seconds": 45.94,
+      "steps": 6,
+      "tokens": 292228.0
+    },
+    "rl-strict-2": {
+      "flops": 289808652499872.0,
+      "seconds": 45.06,
+      "steps": 6,
+      "tokens": 292228.0
+    },
+    "sft-control-1": {
+      "flops": 811442450202624,
+      "seconds": 74.16,
+      "steps": 2,
+      "tokens": 1048576
+    },
+    "sft-control-2": {
+      "flops": 811442450202624,
+      "seconds": 33.76,
+      "steps": 2,
+      "tokens": 1048576
+    },
+    "sft-strict-1": {
+      "flops": 2434327350607872,
+      "seconds": 83.0,
+      "steps": 6,
+      "tokens": 3145728
+    },
+    "sft-strict-2": {
+      "flops": 2434327350607872,
+      "seconds": 55.87,
+      "steps": 6,
+      "tokens": 3145728
+    }
+  },
+  "training_flops_for_successful_pairs": 1.3562696508241728e+16
+}

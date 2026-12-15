@@ -1,0 +1,5 @@
+job,arm,state,elapsed,start,end
+5332511,f1 (submitted recipe; strict),COMPLETED,08:11:13,2026-12-14T23:41:01,2026-12-15T07:52:14
+5332512,f2 (submitted recipe; strict),COMPLETED,08:09:56,2026-12-14T23:42:01,2026-12-15T07:51:57
+5332513,b (locked recipe; default mode),COMPLETED,06:55:06,2026-12-14T23:44:02,2026-12-15T06:39:08
+5332514,c (locked recipe; default mode),COMPLETED,06:56:02,2026-12-14T23:45:02,2026-12-15T06:41:04

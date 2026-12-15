@@ -1,0 +1,7 @@
+type,n,focus,locked,negative_answers,focus_negative_correct
+chained,13,6,2,1,0
+add2,39,24,28,0,0
+add3,35,28,27,0,0
+sub2,37,6,14,14,1
+sub3,33,7,7,10,3
+mul2,43,25,30,0,0

@@ -1,0 +1,12 @@
+kind,name,raw,duplicates,filtered,contaminated,train,rl_exclude_list_hits,ngram,ngram_short
+pretrain,codeparrot10,477028,4750,0,0,470278,0,13,8
+pretrain,finemath24,2512320,0,0,24,2510296,0,13,8
+pretrain,fineweb8,8363014,16565,0,0,8344449,0,13,8
+rl,gsm8k,7473,0,0,2,7098,2,13,8
+rl,mbpp,474,0,0,32,420,32,13,8
+rl,tinygsm,696830,17197,0,55,50000,55,13,8
+sft,gsm8k,7473,0,0,0,7100,0,13,8
+sft,gsm8k_short,7473,0,5286,0,2078,0,13,8
+sft,magicoder,38284,0,0,0,37784,0,13,8
+sft,mbpp,474,0,0,5,446,0,13,8
+sft,tiny_full,696830,17197,0,1,679132,0,13,8

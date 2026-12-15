@@ -1,0 +1,9 @@
+﻿stage,rep,step,initial_state_equal,initial_buffers_equal,initial_rng_equal,inputs_equal,losses_equal,grads_equal,weights_equal,different_losses,different_gradients,different_weights
+pt,1,1,True,True,True,True,True,False,False,0,14,24
+pt,1,2,True,True,True,True,False,False,False,3,91,90
+pt,2,1,True,True,True,True,True,False,False,0,14,25
+pt,2,2,True,True,True,True,False,False,False,3,91,89
+sft,1,1,True,True,True,True,False,False,False,16,91,88
+sft,1,2,True,True,True,True,False,False,False,16,91,91
+sft,2,1,True,True,True,True,False,False,False,16,91,88
+sft,2,2,True,True,True,True,False,False,False,16,91,91

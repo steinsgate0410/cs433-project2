@@ -1,0 +1,12 @@
+key,label,evidence,figure,diff,lo,hi,gained,lost,n
+Format,SFT format: M3 vs chat51,confirm,yes,9.7761,5.7935,13.8815,45,10,320
+Mixture,PT mixture: PM-20 vs PM-100,confirm,yes,5.1448,1.5267,8.9201,34,16,320
+Length,PT length: 6000 vs 3000 steps,confirm,yes,6.1005,0.7491,11.4192,56,35,320
+RLvsSFT,RL (12M tokens) vs SFT parent,confirm,yes,5.1149,1.1892,9.1284,38,20,320
+FocusSeedFortyTwo,"Focus+RL vs standard+RL, seed 42",dev,yes,4.1104,-0.1115,8.3322,35,22,318
+FocusSeedFortyFour,"Focus+RL vs standard+RL, seed 44",dev,yes,1.167,-2.7407,5.0,26,19,318
+FinalVsLocked,Submitted vs locked model,confirm,yes,-1.0743,-6.4527,4.2306,43,48,320
+MagicoderVsMetaMath,SFT: Magicoder (M3) vs MetaMathQA (M2),confirm,no,-4.0241,-8.8581,0.7656,28,40,320
+RLvsMatchedSFT,SFT740 + RL (12M) vs SFT764,confirm,no,6.4835,1.1495,11.8476,61,36,320
+RLvsEarly,RL 12M endpoint vs 40M step 200,confirm,no,2.1313,-1.7027,6.0705,28,21,320
+FinalVsLockedPublic,Submitted vs locked model (public),public,no,-1.3053,-4.8563,2.2806,77,86,638

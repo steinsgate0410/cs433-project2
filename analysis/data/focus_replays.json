@@ -1,0 +1,36 @@
+{
+ "description": "Two independent deterministic replays (Verify36 jobs f1 and f2, one NVIDIA L40S each, NPROC=1) of runs/training_recipe.json. 'identical_checkpoints': saved checkpoints whose weight files are byte-identical between the two replays. 'matches_original_search': checkpoints of replay f1 byte-identical to the run in which the model was selected. 'public_outputs_identical': the two replays' per-problem outputs on the 638 public items are byte-identical.",
+ "identical_checkpoints": [
+  "base_checkpoints/np12_base_6000_5260102/model_004500.pt",
+  "base_checkpoints/np12_base_6000_5260102/model_006000.pt",
+  "chatrl_checkpoints/seed_focus_rl/model_000050.pt",
+  "chatrl_checkpoints/seed_focus_rl/model_000100.pt",
+  "chatrl_checkpoints/seed_focus_rl/model_000150.pt",
+  "chatrl_checkpoints/seed_focus_rl/model_000200.pt",
+  "chatrl_checkpoints/seed_focus_rl/model_000250.pt",
+  "chatrl_checkpoints/seed_focus_rl/model_000251.pt",
+  "chatsft_checkpoints/np12_b1-length_740_5272869/model_000740.pt",
+  "chatsft_checkpoints/t35_focus/model_000016.pt",
+  "chatsft_checkpoints/t35_focus/model_000032.pt"
+ ],
+ "differing_checkpoints": [],
+ "matches_original_search": {
+  "init": true,
+  "pt4500": true,
+  "pt6000": true,
+  "sft740": true,
+  "sft32": true,
+  "rl200": true
+ },
+ "public_outputs_identical": true,
+ "wall_clock": {
+  "f1": [
+   "2026-12-14 23:42:47",
+   "2026-12-15 07:51:21"
+  ],
+  "f2": [
+   "2026-12-14 23:43:23",
+   "2026-12-15 07:51:04"
+  ]
+ }
+}

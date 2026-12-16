@@ -1,4 +1,4 @@
-"""Draw the figures of the report into report/figures/ (run analysis.report_numbers first: Fig. 2 reads its output).
+"""Draw the figures of the report into report/figures/ (run analysis.report_numbers first: Fig. 1 reads its output).
 
     python -m analysis.figures
 """
@@ -27,7 +27,7 @@ FIGURES = ROOT / "report" / "figures"
 
 
 def landscape() -> None:
-    """Fig. 1: dev-split evaluations through Verify36, excluding the repeated lock evaluation, against the training FLOPs of its lineage."""
+    """Not in the report: dev-split evaluations through Verify36, excluding the repeated lock evaluation, against the training FLOPs of its lineage."""
     rows = [r for r in csv.DictReader(open(DATA / "scores.csv", encoding="utf-8"))
             if r["suite"] == "dev" and r["phase"] != "recheck"]  # recheck = the locked checkpoint evaluated again
     fig, ax = plt.subplots(figsize=(COLUMN_WIDTH, 2.15))
@@ -56,7 +56,7 @@ def landscape() -> None:
 
 
 def contrasts() -> None:
-    """Fig. 2: paired differences with 95% item-bootstrap intervals."""
+    """Fig. 1: paired differences with 95% item-bootstrap intervals."""
     rows = list(csv.DictReader(open(ROOT / "analysis" / "out" / "contrasts.csv", encoding="utf-8")))
     rows = [r for r in rows if r["figure"] == "yes"]
     fig, ax = plt.subplots(figsize=(COLUMN_WIDTH, 2.15))
@@ -70,9 +70,9 @@ def contrasts() -> None:
                 transform=ax.get_yaxis_transform(), clip_on=False)
     ax.axvline(0, color=MUTED, linewidth=0.8)
     ax.set_yticks(range(len(rows)))
-    labels = {"Format": "M3 vs chat51", "Mixture": "PM-20 vs PM-100", "Length": "PT 6000 vs 3000",
-              "RLvsSFT": "RL 12M vs SFT", "FocusSeedFortyTwo": "Focus vs std. (42)",
-              "FocusSeedFortyFour": "Focus vs std. (44)", "FinalVsLocked": "Submitted vs locked"}
+    labels = {"Format": "No chat vs 51% chat", "Mixture": "20% vs 100% web", "Length": "6000 vs 3000 PT steps",
+              "RLvsSFT": "12M RL vs SFT parent", "FocusSeedFortyTwo": "Focus vs std. (42)",
+              "FocusSeedFortyFour": "Focus vs std. (44)", "FinalVsLocked": "Submitted vs earlier"}
     ax.set_yticklabels([labels[r["key"]] for r in reversed(rows)], fontsize=7, color=INK)
     ax.set_xlim(-8, 15)
     ax.set_ylim(-0.6, len(rows) - 0.4)
@@ -88,18 +88,18 @@ def contrasts() -> None:
 
 
 def reproducibility() -> None:
-    """Fig. 3: (a) public scores of retrainings; (b) dev score by initialisation seed, with and without Focus SFT."""
+    """Fig. 2: (a) public scores of retrainings; (b) dev score by initialisation seed, with and without Focus SFT."""
     pub = lambda name: score(load_outputs(f"public/{name}"))[0]
     dev = lambda name: score(load_outputs(f"dev/{name}"))[0]
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(COLUMN_WIDTH, 1.85), gridspec_kw={"width_ratios": [1.45, 1]})
     groups = [
-        ("earlier recipe,\nselected run", [pub("locked_5284644")], BLUE, "*"),
-        ("earlier recipe,\nordinary retrain", [pub(n) for n in ("ordinary_A_5322009", "ordinary_B_5332513",
+        ("earlier recipe,\noriginal run", [pub("locked_5284644")], BLUE, "*"),
+        ("earlier recipe,\nthree retrainings", [pub(n) for n in ("ordinary_A_5322009", "ordinary_B_5332513",
                                                                 "ordinary_C_5332514")], BLUE, "o"),
-        ("earlier recipe,\nstrict, seed 42 (2x)", [pub("strict_seed42_a"), pub("strict_seed42_b")], AQUA, "D"),
-        ("seed 44, prepared\nF1 and F2", [pub("focus_rl200"), pub("focus_rl200_replay")], ORANGE, "s"),
-        ("seed 44, fresh\nshared", [score(load_outputs("shared_candidates/rl-seed_focus_rl-200"))[0]], ORANGE, "s"),
-        ("seed 44, fresh\nnode-local", [score(load_outputs("rebuild_candidates/rl-seed_focus_rl-200"))[0]], ORANGE, "s"),
+        ("earlier recipe,\ndeterministic (2x)", [pub("strict_seed42_a"), pub("strict_seed42_b")], AQUA, "D"),
+        ("submitted,\nprepared data (2x)", [pub("focus_rl200"), pub("focus_rl200_replay")], ORANGE, "s"),
+        ("submitted, rebuilt\nshared storage", [score(load_outputs("shared_candidates/rl-seed_focus_rl-200"))[0]], ORANGE, "s"),
+        ("submitted, rebuilt\nlocal storage", [score(load_outputs("rebuild_candidates/rl-seed_focus_rl-200"))[0]], ORANGE, "s"),
     ]
     for k, (label, values, color, marker) in enumerate(reversed(groups)):
         ax1.scatter(values, [k] * len(values), color=color, marker=marker, s=20 if marker != "*" else 40,
@@ -131,7 +131,7 @@ def reproducibility() -> None:
     ax2.set_ylabel("Dev score", labelpad=1)
     ax2.set_ylim(25, 40.5)
     ax2.set_title("(b) dev, by seed", fontsize=7, loc="left")
-    handles = [plt.Line2D([], [], color=BLUE, marker="o", linestyle="", markersize=3.5, label="RL end"),
+    handles = [plt.Line2D([], [], color=BLUE, marker="o", linestyle="", markersize=3.5, label="standard SFT"),
                plt.Line2D([], [], color=ORANGE, marker="s", linestyle="", markersize=3.5, label="with Focus")]
     ax2.legend(handles=handles, loc="upper left", frameon=False, handletextpad=0.1, borderaxespad=0.1, fontsize=6)
     fig.tight_layout(pad=0.3, w_pad=0.8)

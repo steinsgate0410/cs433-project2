@@ -1,7 +1,7 @@
 block,group,training_flops,basis
 "Search up to the earlier locked model (shared trunk, smoke tests, 28 one-step probes, all routes)",search,2.8024935747604554e+19,"estimate from the furthest saved checkpoint of every branch, shared prefixes counted once"
 Ordinary replay 5287110 and two strict seed-42 replays of the locked recipe,locked_replays,8.239623467330544e+18,RL endpoint plus the two strict endpoint budget reports (2.746542040914009e+18 + 2.7465407132082673e+18 + 2.7465407132082673e+18)
-Controlled SFT pair,diagnostics,6.029017405005496e+17,2 x 743 updates at the same batch size and FLOPs per training token as SFT740
+Controlled SFT pair,diagnostics,6.029017405005496e+17,2 x (740 training + 3 gradient-audit updates) at the same batch size and FLOPs per training token as SFT740
 Short determinism diagnostics,diagnostics,1.3562696508241728e+16,sum of successful paired trials
 "Target35 exploration (4 SFT branches, 2 RL ends)",post_lock,3.720401435424019e+16,incremental cost of four SFT branches and two subsequent RL runs (3245769800810496.0 + 3245769800810496.0 + 3245769800810496.0 + 3245769800810496.0 + 1.2147418968667632e+16 + 1.2073516182330576e+16)
 Parallel35 exploration (3 arms),post_lock,2.1537641616470943e+18,"extra_train_flops for longer, sft and shorter (1.0222005389224888e+18 + 3.122440779571932e+17 + 8.193195447674122e+17)"

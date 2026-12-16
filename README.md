@@ -5,41 +5,54 @@ Equal contributions. Authors are listed alphabetically by surname.
 
 [Report](report/report.pdf) · [LaTeX source](report/report.tex) · [Training recipe](runs/training_recipe.json) · [Model package](https://github.com/steinsgate0410/cs433-project2/releases/tag/v1.0.0-rc.1) · [Analysis](analysis/README.md)
 
-**Final model — seed 44, Focus32, RL200.** We selected the first deterministic replay (F1). Its public
-validation score is **36.23** on 638 problems. Training used **91.58%** of the budget.
-We knew both public scores when we chose F1. We prioritised its exact repeat on prepared data over
-the earlier 37.54 model, whose three default reruns scored 25.85 to 37.32. A fresh build on
-Kuma shared storage reproduced the weights and all 638 outputs, including the effects of a stale read
-in the fixed course data pipeline. A node-local build read a different CodeParrot record and scored
-**28.72**. These results describe single-GPU L40S runs. We have no hidden-suite score.
+**Submitted model.** Our depth-12 model scores **36.23** on the 638 public validation problems, 29.85 points
+above the baseline we retrained (6.39), and uses **91.58%** of the budget. It was trained deterministically
+with initialisation seed 44, a short "Focus" SFT stage and 200 RL steps.
+
+We knew both public scores when we chose it over the original run of our earlier recipe (37.54). Three
+retrainings of that recipe scored 25.85 to 37.32, while the submitted model repeats exactly on the same
+prepared data. A fresh build on Kuma shared storage reproduced its weights and all 638 outputs. A build on
+node-local storage read a different CodeParrot record and scored **28.72** (see
+[Storage matters](#what-reproduced)). These results describe single-GPU L40S runs. We have no hidden-suite score.
+
+## Repository layout
+
+| Path | Content |
+|---|---|
+| [`report/`](report/) | The report (PDF, LaTeX source, figures) |
+| [`runs/`](runs/) | [`experiment.sh`](runs/experiment.sh) rebuilds the submitted model from scratch with the arguments in [`training_recipe.json`](runs/training_recipe.json). `baseline.sh` trains the course baseline |
+| [`get_submission.py`](get_submission.py) | Verifies and unpacks the packaged model into `submission/` |
+| [`nanochat/`](nanochat/), [`scripts/`](scripts/), [`tasks/`](tasks/), [`solvers/`](solvers/) | The course code. [Our changes](#changes-to-the-course-code) are listed below, including the Focus filter in `nanochat/sft_filters.py` |
+| [`configs/`](configs/), [`data/val/`](data/val/) | Data and mixture configurations, and the public validation suite |
+| [`analysis/`](analysis/README.md) | Code and archived results behind the numbers and figures of the report: inputs in `analysis/data/`, generated tables in `analysis/out/` |
+| `pyproject.toml`, `uv.lock`, `requirements.txt` | The pinned Python environment |
 
 ## Evaluate the saved model
 
-The unchanged model ZIP is the 693 MB asset `CS433_Focus_RL200_candidate.zip` of `v1.0.0-rc.1`.
-The tag identifies the **weights**. Use the checkout containing this README for the updated report and
-analysis. Repository read access is required to retrieve the asset. Before offline evaluation, set up the
-environment and extract the model on a connected machine. From the repository root on Linux with CUDA
-and an authenticated GitHub CLI, run
+The model package is a public 693 MB download attached to the release `v1.0.0-rc.1`. No login is needed. That tag
+only identifies the **weights**. Use this checkout for the code, report and analysis. Before an offline evaluation, set up the
+environment and extract the model on a connected machine. From the repository root on Linux with CUDA, run
 
 ```bash
 uv sync --frozen --extra gpu
-.venv/bin/python get_submission.py
+curl -fLO https://github.com/steinsgate0410/cs433-project2/releases/download/v1.0.0-rc.1/CS433_Focus_RL200_candidate.zip
+.venv/bin/python get_submission.py CS433_Focus_RL200_candidate.zip
 mkdir -p results
 .venv/bin/python -m scripts.evaluate --submission submission/ --batch-size 256 \
   --output results/public-score.json --save-outputs results/public.jsonl
 ```
 
-Alternatively, download [the model ZIP](https://github.com/steinsgate0410/cs433-project2/releases/download/v1.0.0-rc.1/CS433_Focus_RL200_candidate.zip)
-and pass its path to `get_submission.py`. The helper checks the archive SHA-256 and compares the packaged
-runner, recipe and data-card helper with the checkout. It refuses to overwrite an existing `submission/`.
+The helper checks the archive SHA-256 and compares the packaged runner, recipe and data-card helper with the
+checkout. It refuses to overwrite an existing `submission/`. Without an argument it downloads the same file
+with an authenticated GitHub CLI.
 The evaluator reads that directory. It uses the fixed greedy solver with the calculator and a maximum
 of 512 new tokens per problem. The score equals 25 times the sum of the four subset accuracies.
 
 | Evaluation | Arithmetic | GSM8K easy | Python math | MBPP easy | Score |
 |---|---:|---:|---:|---:|---:|
-| Final F1, public (638) | 96/200 | 34/147 | 141/200 | 3/91 | **36.23** |
-| F1, dev slice (318) | 52/100 | 13/73 | 71/100 | 2/45 | 36.31 |
-| F1, confirmation slice (320) | 44/100 | 21/74 | 70/100 | 1/46 | 36.14 |
+| Submitted model, public (638) | 96/200 | 34/147 | 141/200 | 3/91 | **36.23** |
+| Submitted model, dev slice (318) | 52/100 | 13/73 | 71/100 | 2/45 | 36.31 |
+| Submitted model, confirmation slice (320) | 44/100 | 21/74 | 70/100 | 1/46 | 36.14 |
 | Shared rebuild, RL200 (638) | 96/200 | 34/147 | 141/200 | 3/91 | **36.23** |
 | Node-local rebuild, RL200 (638) | 48/200 | 26/147 | 131/200 | 7/91 | 28.72 |
 | Baseline retrained on one L40S (638) | 5/200 | 8/147 | 33/200 | 1/91 | 6.39 |
@@ -47,7 +60,15 @@ of 512 new tokens per problem. The score equals 25 times the sum of the four sub
 ## Reproducing the model
 
 Use a Linux CUDA node with BF16 support, network access for data preparation and an empty writable data
-directory. The following example uses shared scratch on Kuma. Run it inside an allocated GPU job.
+directory. The verified configuration is one L40S with the data directory on Kuma's shared `/scratch`.
+
+> **Check the storage first.** The fixed data pipeline can return different bytes for one CodeParrot document,
+> depending on how the filesystem buffers reads. In our probes, `stat -c %o <directory>` printed 4194304 (4 MiB) on
+> shared storage, where the rebuild matched our data, and 4096 on node-local storage. After step 1, the log should show
+> `fingerprint 00fd9e700dc9` for `codeparrot10`. Any other value means that the training data differ from ours
+> and the score can change.
+
+Run the following inside an allocated GPU job.
 
 ```bash
 NANOCHAT_BASE_DIR=$(mktemp -d "/scratch/$USER/cs433-replay.XXXXXXXX") || exit 1
@@ -88,6 +109,8 @@ Ranking those seven still selects RL200, the step fixed in the recipe (Appendice
 
 ### What reproduced
 
+F1 is the submitted run and F2 its repeat on the same prepared data.
+
 | Run | Starting data | RL endpoint | Public RL200 | Comparison with F1 |
 |---|---|---:|---:|---|
 | F1 and F2 | Same prepared sources | 251 | 36.23 | All 11 checkpoint digests and complete public output files agree |
@@ -108,8 +131,11 @@ finish times in `policy/meta_000200.json` differed.
 retain bytes after the writer truncates the file. At zero-based training row 286,195 of 470,278 CodeParrot
 documents, the shared build reproduced a 5,151-byte fragment from the previous shard. Its fingerprint
 prefix was `00fd9e700dc9`, as in F1 and F2. The local build read current bytes (`e67c4bd81119`).
-The fragment had zero matches in the official public n-gram check. The two runs cannot isolate the effect of
-this record on the score. See Appendix G and the [comparison records](analysis/data/replay_checks.json).
+The fragment had zero matches in the official public n-gram check. All other inputs matched, and the printed losses
+agreed until update 3,462, where we estimate that this document enters training
+([estimate](analysis/data/record_position.json)). The storage therefore explains why the two builds diverged. One run per
+input cannot tell how this record affects the average score of the recipe. See Appendix G and the
+[comparison records](analysis/data/replay_checks.json).
 
 We tested the shared environment deliberately. Outside the repository runner, a probe required previous-shard
 behaviour on test bytes, and a monitor would stop the job if an input fingerprint differed from its reference.
@@ -134,7 +160,7 @@ Both fresh runs evaluated every saved SFT and RL checkpoint in full.
 
 Across all nine shared checkpoints, Focus16 led on dev (37.35). RL150 had
 the highest public score in that run (37.13). On the eight node-local checkpoints RL150 led on dev.
-These diagnostics do not change the fixed RL200 package. [Table VI](report/report.pdf) and
+These diagnostics do not change the fixed RL200 package. [Table VII](report/report.pdf) and
 [the replay table](analysis/out/rebuilds.csv) cover both runs.
 
 ### Compute and analysis

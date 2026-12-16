@@ -3,8 +3,9 @@
     python -m analysis.splits                     # writes analysis/out/splits.json
     python -m analysis.splits --suite-dirs        # also writes ac_splits/{dev,confirm}/ for scripts.evaluate --suite
 
-We drew the split once (seed 433, stratified by subset) before model selection. Candidates were compared on the
-318 dev items; the 320 confirmation items were held out from selection and used only for reporting.
+We drew the split once (seed 433, stratified by subset) before model selection. Candidates were screened on the
+318 dev items. The 320 confirmation items were initially reserved for reporting. Full public scores were known when
+the submitted model was selected.
 """
 
 import argparse

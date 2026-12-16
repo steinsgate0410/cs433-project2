@@ -1,0 +1,32 @@
+{
+  "description": "Estimated position of the changed CodeParrot document (zero-based training row 286195) in pretraining. Token counters come from the checkpoints at updates 3375 and 4500.",
+  "reference_step_3375_records": 3,
+  "exact_token_count_matches": 1,
+  "historical_document_range_exclusive": [
+    279104,
+    371776
+  ],
+  "observed_cp_tokens": [
+    1406169466,
+    1875171082
+  ],
+  "token_delta": 469001616,
+  "docs_between_counters": 92672,
+  "changed_doc": 286195,
+  "changed_batch_range_exclusive": [
+    286144,
+    286272
+  ],
+  "interpolated_step_range": [
+    3461.405713471998,
+    3462.809682248515
+  ],
+  "interpolated_doc_step": 3461.9673048205445,
+  "codeparrot_tokens_after_update_3375": {
+    "batch_start": 36021706,
+    "document": 36255828,
+    "batch_end": 36607007
+  },
+  "formula": "update = 3375 + tokens_after_update_3375 / token_delta * (4500 - 3375)",
+  "note": "Token counters and positions are exact. Linear interpolation of optimizer steps is approximate. Packing, prefetch and the two other sources affect actual consumption."
+}

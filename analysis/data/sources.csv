@@ -41,6 +41,7 @@ determinism/verification.json,experiment_results/determinism_audit/verification.
 pretraining_screen.csv,experiment_results/next1212/pretraining_screen.csv,7
 verify36_jobs.csv,experiment_results/verify36/status.txt (scheduler accounting of the four Verify36 jobs; one NVIDIA L40S each),4
 sft_screen.csv,"experiment_results/next1212/kuma/logs/ (Candidate token shares, see log column for filenames)",8
+record_position.json,experiment_results/cold36_debug/anchor.json,
 replay_checks.json,"Verify36 F1/F2 logs, cold36, cold36_debug and scratch36 records (storage probe, run, training and package comparisons)",
 gpu_allocations.csv,"Kuma accounting and status snapshots listed per row, one GPU per job",111
 rebuild_candidates/rl-seed_focus_rl-100.json,experiment_results/cold36/candidates/rl-seed_focus_rl-100.json,638

@@ -146,7 +146,7 @@ def section_reproducibility(loaded: dict) -> None:
 
 
 def section_contrasts(loaded: dict, dev: set, suite_ids: list[str]) -> list[dict]:
-    """Paired, subset-stratified bootstrap contrasts used in the report (Fig. 2)."""
+    """Paired, subset-stratified bootstrap contrasts used in the report (Fig. 1)."""
     confirm = {p.stem: load_outputs(f"confirm/{p.stem}") for p in sorted((DATA / "confirm").glob("*.jsonl"))}
     devruns = {p.stem: load_outputs(f"dev/{p.stem}") for p in sorted((DATA / "dev").glob("*.jsonl"))}
     for name, records in confirm.items():
@@ -173,7 +173,7 @@ def section_contrasts(loaded: dict, dev: set, suite_ids: list[str]) -> list[dict
         ("RLvsEarly", "RL 12M endpoint vs 40M step 200", confirm["A740-12M"], confirm["P2-RL200"], None, "confirm"),
     ]
     in_text_only = {"MagicoderVsMetaMath", "RLvsMatchedSFT", "RLvsEarly"}
-    # the locked checkpoint's separate confirmation evaluation (its Table I value is a slice of the public evaluation)
+    # the locked checkpoint's separate confirmation evaluation (LockedConfirm is a slice of the public evaluation)
     macro("LockedConfirmSeparate", pts(score(confirm["A740-12M"])[0]))
     rows = []
     for key, label, left, right, ids, evidence in specs:
@@ -325,6 +325,97 @@ def section_selection_sensitivity(subsets: list[str], table: dict) -> None:
     print("\nLock rule on resampled dev items: " + ", ".join(f"{n} {100 * v:.2f}%" for n, v in share.items()))
 
 
+def section_progression(subsets: list[str], table: dict) -> None:
+    """Dev results quoted for single runs: the progression table, the SFT rerun and the exploratory screens."""
+    correct = lambda phase, label: table[(phase, label)]["correct"]
+    dev = lambda phase, label: macro_score(correct(phase, label), subsets)
+    columns = np.array(subsets)
+    for name, phase, label in (("Baseline", "selection", "baseline"), ("ShortPT", "selection", "PM-20"),
+                               ("HalfPT", "selection", "E2_3000"), ("FullPT", "selection", "A370/0"),
+                               ("LongSFT", "selection", "A740/0"), ("Earlier", "selection", "A740-12/250"),
+                               ("Submitted", "seed35", "focus-rl200")):
+        counts = [str(int(correct(phase, label)[columns == subset].sum())) for subset in SUBSETS]
+        share = f"{100 * table[(phase, label)]['flops'] / BUDGET:.2f}"
+        macro(f"Row{name}", " & ".join([*counts, pts(dev(phase, label)), share]))
+
+    # The 740-step SFT stage repeated from the same base, data and arguments in default mode.
+    parent, rerun, rl = ("selection", "A740/0"), ("sft_pair", "original"), ("selection", "A740-12/250")
+    macro("SFTParentDev", pts(dev(*parent)))
+    macro("SFTRerunDev", pts(dev(*rerun)))
+    # The second repeat starts from the retrained base of replay 5287110, so it is not compared with this parent.
+    macro("SFTOtherBaseDev", pts(dev("sft_pair", "replay")))
+    macro("RLvsParentDev", pts(dev(*rl) - dev(*parent)))
+    difference = correct(*rl) - correct(*rerun)
+    boots = macro_score(difference, subsets, stratified_draws(subsets))
+    macro("RLvsRerunDev", pts(macro_score(difference, subsets)))
+    macro("RLvsRerunDevCI", ci({"lo": np.percentile(boots, 2.5), "hi": np.percentile(boots, 97.5)}))
+
+    # Two splits of the same total compute: 6,000 + 1,200 and 5,200 + 2,000 pretraining + SFT steps.
+    more_pt, more_sft = ("selection", "S1200/0"), ("selection", "B2/0")
+    if table[more_pt]["flops"] != table[more_sft]["flops"]:
+        raise ValueError("The stage-split comparison needs equal training compute")
+    difference = correct(*more_pt) - correct(*more_sft)
+    boots = macro_score(difference, subsets, stratified_draws(subsets))
+    macro("SplitMorePTDev", pts(dev(*more_pt)))
+    macro("SplitMoreSFTDev", pts(dev(*more_sft)))
+    macro("SplitGain", signed(macro_score(difference, subsets)))
+    macro("SplitGainCI", ci({"lo": np.percentile(boots, 2.5), "hi": np.percentile(boots, 97.5)}))
+    macro("SplitShare", f"{100 * table[more_pt]['flops'] / BUDGET:.1f}")
+
+    for name, phase, label in (
+        ("StandardBeforeRL", "seed35", "44-sft740"), ("FocusBeforeRL", "seed35", "focus-sft32"),
+        ("ScreenParent", "target35", "strict-sft"), ("StrongEnd", "target35", "strong-rl251"),
+        ("ShorterPTEnd", "parallel35", "shorter-rl250"), ("LongerPTEnd", "parallel35", "longer-rl251"),
+        ("ReorderedEnd", "parallel35", "sft-rl249"), ("ReorderedSeedFortyFour", "seed35", "order2-sft740"),
+    ):
+        macro(f"{name}Dev", pts(dev(phase, label)))
+    for variant in ("plain", "short", "strong", "focus"):
+        best = max((16, 32), key=lambda step: dev("target35", f"{variant}-sft{step}"))
+        macro(f"Screen{variant.title()}", f"{pts(dev('target35', f'{variant}-sft{best}'))} ({best})")
+    print(f"\nSFT rerun {dev(*rerun):.2f} vs parent {dev(*parent):.2f}; 12M RL endpoint {dev(*rl):.2f}")
+
+
+def section_subset_contributions(loaded: dict) -> None:
+    """Points that each subset contributes to the paired differences discussed in the text."""
+    def contributions(left: dict, right: dict) -> dict[str, float]:
+        if left.keys() != right.keys():
+            raise ValueError("Contributions need the same items in both runs")
+        a, b = score(left)[1], score(right)[1]
+        return {s: 25 * (a[s][0] - b[s][0]) / a[s][1] for s in SUBSETS}
+
+    gain = paired_bootstrap(loaded["Focus"], loaded["Baseline"])
+    macro("GainPublic", pts(gain["diff"]))
+    macro("GainPublicCI", ci(gain))
+    for subset, value in contributions(loaded["Focus"], loaded["Baseline"]).items():
+        macro(f"GainPublic{SUBSET_MACRO[subset]}", pts(value))
+
+    confirm = lambda name: load_outputs(f"confirm/{name}")
+    chat = contributions(confirm("M3"), confirm("chat51"))
+    if min(chat.values()) <= 0:
+        raise ValueError("The text states that all four subsets improved without chat")
+    macro("FormatPyMathPoints", pts(chat["python_math"]))
+    macro("FormatPyMathNoChat", score(confirm("M3"))[1]["python_math"][0])
+    macro("FormatPyMathChat", score(confirm("chat51"))[1]["python_math"][0])
+    macro("LengthArithPoints", pts(contributions(confirm("E2-6000"), confirm("E2-3000"))["arithmetic"]))
+    matched = contributions(confirm("A740-12M"), confirm("SFT764"))
+    macro("RLvsMatchedArithPoints", pts(matched["arithmetic"]))
+    macro("RLvsMatchedOtherPoints", pts(abs(sum(matched.values()) - matched["arithmetic"])))
+
+
+def section_focus_tokens() -> None:
+    """Mean change in metered tokens on the dev arithmetic items, Focus minus standard SFT at the RL endpoints."""
+    for key, focus, standard in (("FortyTwo", "seed42_focus_rl252", "seed42_standard_rl251"),
+                                 ("FortyFour", "seed44_focus_rl251", "seed44_standard_rl250")):
+        left, right = load_outputs(f"dev/{focus}"), load_outputs(f"dev/{standard}")
+        change = np.array([left[i]["tokens"] - right[i]["tokens"] for i in sorted(left)
+                           if left[i]["subset"] == "arithmetic"])
+        rng = np.random.default_rng(BOOTSTRAP_SEED)
+        boots = change[rng.integers(0, len(change), size=(BOOTSTRAP_DRAWS, len(change)))].mean(axis=1)
+        low, high = np.percentile(boots, [2.5, 97.5])
+        macro(f"FocusTokens{key}", f"{change.mean():+.1f}".replace("-", "$-$"))
+        macro(f"FocusTokens{key}CI", f"[{low:.1f}, {high:.1f}]".replace("-", "$-$"))
+
+
 def section_dev_confirm_agreement(dev: set) -> None:
     """Does the dev split rank candidates like the held-out confirmation split? (12 confirmed conditions)"""
     scores = list(csv.DictReader(open(DATA / "scores.csv", encoding="utf-8")))
@@ -470,6 +561,10 @@ def section_errors(loaded: dict) -> None:
     pos = [i for i in focus if i.startswith("arithmetic/") and not items[i]["answer"].startswith("-")]
     macro("ArithNegative", f"{sum(focus[i]['correct'] for i in neg)}/{len(neg)}")
     macro("ArithPositive", f"{sum(focus[i]['correct'] for i in pos)}/{len(pos)}")
+    difference = [i for i in focus if i.startswith(("arithmetic/2ds-", "arithmetic/3ds-"))]
+    for name, ids in (("Negative", [i for i in difference if i in set(neg)]),
+                      ("NonNegative", [i for i in difference if i not in set(neg)])):
+        macro(f"ArithSub{name}", f"{sum(focus[i]['correct'] for i in ids)}/{len(ids)}")
     # Code: static failure categories (no execution): unparsable program, missing entry point, or wrong output.
     code_rows = []
     for subset in ("python_math", "mbpp_easy"):
@@ -525,6 +620,9 @@ def main() -> None:
     subsets, table = load_dev_table()
     section_rl_routes(subsets, table)
     section_selection_sensitivity(subsets, table)
+    section_progression(subsets, table)
+    section_subset_contributions(loaded)
+    section_focus_tokens()
     section_dev_confirm_agreement(dev)
     section_compute()
     section_exploration()

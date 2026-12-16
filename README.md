@@ -1,147 +1,207 @@
-# Team submission: a depth-12 math-and-code model trained with 2.75e18 FLOPs
+# Data Mixtures and Retraining Variability in a Math-and-Code Language Model Trained with 2.75 × 10¹⁸ FLOPs
 
 **Boyang Hu, Jinrun Jiang, Yunqing Pan**  
-All authors contributed equally and are listed alphabetically by surname.
+Equal contributions. Authors are listed alphabetically by surname.
 
-[Report](report/report.pdf) · [LaTeX source](report/report.tex) · [Model package](https://github.com/steinsgate0410/cs433-project2/releases/tag/v1.0.0-rc.1) · [Analysis](analysis/README.md)
+[Report](report/report.pdf) · [LaTeX source](report/report.tex) · [Training recipe](runs/training_recipe.json) · [Model package](https://github.com/steinsgate0410/cs433-project2/releases/tag/v1.0.0-rc.1) · [Analysis](analysis/README.md)
 
-This repository is the CS-433 Project 2 starter code (upstream commit `a5c7c4a`) with the changes listed under
-[Changes to the course code](#changes-to-the-course-code). The original course README follows this section.
+**Final model — seed 44, Focus32, RL200.** We selected the first deterministic replay (F1). Its public
+validation score is **36.23** on 638 problems. Training used **91.58%** of the budget.
+We knew both public scores when we chose F1. We prioritised its exact repeat on prepared data over
+the earlier 37.54 model, whose three default reruns scored 25.85 to 37.32. A fresh build on
+Kuma shared storage reproduced the weights and all 638 outputs, including the effects of a stale read
+in the fixed course data pipeline. A node-local build read a different CodeParrot record and scored
+**28.72**. These results describe single-GPU L40S runs. We have no hidden-suite score.
 
 ## Evaluate the saved model
 
-This candidate contains the seed-44 Focus RL200 weights from the first verified replay. The full run of
-the updated runner from an empty data directory is still pending. The package is a separate 693 MB ZIP
-in the repository's release assets. It requires the same access as the repository.
-
-From a clean checkout on a Linux CUDA machine, sign in to GitHub CLI with a reader account and run
+The unchanged model ZIP is the 693 MB asset `CS433_Focus_RL200_candidate.zip` of `v1.0.0-rc.1`.
+The tag identifies the **weights**. Use the checkout containing this README for the updated report and
+analysis. Repository read access is required to retrieve the asset. Before offline evaluation, set up the
+environment and extract the model on a connected machine. From the repository root on Linux with CUDA
+and an authenticated GitHub CLI, run
 
 ```bash
 uv sync --frozen --extra gpu
 .venv/bin/python get_submission.py
-.venv/bin/python -m scripts.evaluate --submission submission --batch-size 256 \
+mkdir -p results
+.venv/bin/python -m scripts.evaluate --submission submission/ --batch-size 256 \
   --output results/public-score.json --save-outputs results/public.jsonl
 ```
 
-Alternatively, download [the ZIP](https://github.com/steinsgate0410/cs433-project2/releases/download/v1.0.0-rc.1/CS433_Focus_RL200_candidate.zip)
-in a browser and pass its local path to `get_submission.py`. The helper checks the archive SHA-256 and
-compares the packaged runner, recipe and data-card helper with this checkout. It refuses to overwrite
-an existing `submission/`. Scoring uses the original course evaluator. See [Reproducing the model](#reproducing-the-model)
-to train from scratch.
+Alternatively, download [the model ZIP](https://github.com/steinsgate0410/cs433-project2/releases/download/v1.0.0-rc.1/CS433_Focus_RL200_candidate.zip)
+and pass its path to `get_submission.py`. The helper checks the archive SHA-256 and compares the packaged
+runner, recipe and data-card helper with the checkout. It refuses to overwrite an existing `submission/`.
+The evaluator reads that directory. It uses the fixed greedy solver with the calculator and a maximum
+of 512 new tokens per problem. The score equals 25 times the sum of the four subset accuracies.
 
-## Submitted model
-
-A depth-12 Transformer (110.1M parameters in the FLOP formula, 286.3M including the embedding tables) trained by the fixed pipeline: pretraining, two
-SFT stages and the fixed RL stage. The package contains the RL checkpoint at step 200 (`rl:seed_focus_rl:200`).
-
-Scores of the official evaluation (one greedy answer of at most 512 new tokens, calculator tool), in percent. Before
-selecting models we split the public validation suite once into a development (dev) split of 318 items and a
-confirmation split of 320 (stratified by subset, seed 433, `analysis/splits.py`). Candidates were compared on dev;
-confirmation was not used to choose the submitted model. The full-suite scores of our first locked model and of its
-replays were known before the experiments that produced this model, so its confirmation and public scores are
-descriptive rather than an untouched test.
-
-| Validation items | arithmetic | gsm8k_easy | python_math | mbpp_easy | Score |
+| Evaluation | Arithmetic | GSM8K easy | Python math | MBPP easy | Score |
 |---|---:|---:|---:|---:|---:|
-| public suite (638) | 96/200 | 34/147 | 141/200 | 3/91 | 36.23 |
-| dev split (318) | 52/100 | 13/73 | 71/100 | 2/45 | 36.31 |
-| confirmation split (320) | 44/100 | 21/74 | 70/100 | 1/46 | 36.14 |
-| course baseline, our run of `runs/baseline.sh` (638) | 5/200 | 8/147 | 33/200 | 1/91 | 6.39 |
-
-| Training compute of the submitted weights | FLOPs | Share of B = 3e18 |
-|---|---:|---:|
-| Pretraining, 6,000 steps (3.15B tokens) | 2.4343e18 | 81.14% |
-| SFT, 740 + 32 steps | 3.0348e17 | 10.12% |
-| RL, 200 steps (6.0M math + 3.6M code tokens; rollouts included) | 9.6309e15 | 0.32% |
-| **C_total** (C_data = 0) | **2.7474e18** | **91.58%** |
-
-Through the four verification runs, exploration used 5.77e19 FLOPs (`analysis/data/exploration_compute.csv`;
-itemised in the report). `analysis/data/` holds the per-problem outputs of the main comparisons and of all 261 dev
-evaluations, the scores recorded up to that point, the submitted compute ledger and the exploration compute;
-`analysis/README.md` says which tables, figures and statistics of the report each script regenerates.
+| Final F1, public (638) | 96/200 | 34/147 | 141/200 | 3/91 | **36.23** |
+| F1, dev slice (318) | 52/100 | 13/73 | 71/100 | 2/45 | 36.31 |
+| F1, confirmation slice (320) | 44/100 | 21/74 | 70/100 | 1/46 | 36.14 |
+| Shared rebuild, RL200 (638) | 96/200 | 34/147 | 141/200 | 3/91 | **36.23** |
+| Node-local rebuild, RL200 (638) | 48/200 | 26/147 | 131/200 | 7/91 | 28.72 |
+| Baseline retrained on one L40S (638) | 5/200 | 8/147 | 33/200 | 1/91 | 6.39 |
 
 ## Reproducing the model
 
+Use a Linux CUDA node with BF16 support, network access for data preparation and an empty writable data
+directory. The following example uses shared scratch on Kuma. Run it inside an allocated GPU job.
+
 ```bash
-NPROC=1 bash runs/experiment.sh    # from the repository root; prints the replay directory it uses
+NANOCHAT_BASE_DIR=$(mktemp -d "/scratch/$USER/cs433-replay.XXXXXXXX") || exit 1
+export NANOCHAT_BASE_DIR
+NPROC=1 bash runs/experiment.sh
 ```
 
-Requirements: Linux x86-64, a CUDA GPU with BF16 support (one GPU is the reference configuration) and network
-access (uv setup, and data preparation, which queries the Hugging Face Hub even when the corpora are cached).
-`runs/experiment.sh` reads every argument from `runs/training_recipe.json` and runs, in order:
+The [runner](runs/experiment.sh) accepts `NPROC` and sets up Python with `uv sync --extra gpu`.
+To use an existing environment as in our rerun, set `CS433_PYTHON` to its Python executable. If
+`NANOCHAT_BASE_DIR` is unset, the runner creates a fresh directory under `results/`. A directory that
+contains only `raw/`, `data/` or `task_data/` caches can reuse prepared inputs. Use an empty directory
+to test data reconstruction. The runner prints the actual path and performs the following steps.
 
-1. data preparation with the standard pipeline, including the fixed RL problems, and the fixed tokenizer;
-2. pretraining: 40 warmup steps and a constant learning rate up to step 4,500, then resumed to 6,000 steps with a
-   1,500-step warmdown;
-3. SFT for 740 steps, then a short second SFT stage ("Focus", 32 steps) on a mixture dominated by GSM8K training
-   solutions selected by a fixed rule (`nanochat/sft_filters.py`, `gsm8k_short`), with some full GSM8K, TinyGSM and
-   Magicoder conversations;
-4. the fixed RL stage with 7.5M math and 4.5M code tokens;
-5. evaluation of every saved SFT and RL checkpoint (the candidates) on all 638 validation items, on one GPU;
-6. packaging of `rl:seed_focus_rl:200` with `scripts.make_submission`, the data-card notes
-   (`runs/fill_data_card.py`), the official evaluation of the package (the runner fails unless it covers 638 problems
-   within the budget) and `scripts.check_flops` (run on CPU).
+1. Build the catalogue sources, fixed RL problem pools and fixed tokenizer.
+2. Train a depth-12 Transformer from random initialisation. Warm up for 40 steps, continue to 4,500
+   and resume to 6,000 with a 1,500-step warmdown.
+3. Run 740 supervised fine-tuning (SFT) steps and 32 Focus steps. Focus emphasises brief GSM8K
+   solutions chosen by our [rule](nanochat/sft_filters.py), alongside full GSM8K, TinyGSM and Magicoder.
+4. Run the fixed RL stage with quotas of 7.5M math and 4.5M code tokens.
+5. Evaluate **every saved SFT and RL checkpoint** on 638 public items using one GPU. Keep scores and
+   outputs under `candidates/`.
+6. Package `rl:seed_focus_rl:200` with `scripts.make_submission`, fill the data card, evaluate the package
+   and run the default depth-12 FLOP check on CPU. The runner requires RL200 to exist, complete
+   package manifests, 638 evaluated problems and a training cost within budget.
 
-It sets up the environment with `uv sync --extra gpu` like `runs/baseline.sh` (or uses the interpreter in
-`CS433_PYTHON`) and creates a fresh `NANOCHAT_BASE_DIR` under `results/` unless one is given; a given directory may
-contain only the pipeline's caches (`raw/`, `data/`, `task_data/`); matching prepared sources found there are reused. Outputs in `$NANOCHAT_BASE_DIR`: `submission/`
-(the package), `candidates/` (results and per-problem outputs of step 5), `score.json` and `public.jsonl` (the
-package's evaluation). To score the package again: `python -m scripts.evaluate --submission <dir>/submission`.
+The replay writes `submission/`, `score.json` and `public.jsonl` under `$NANOCHAT_BASE_DIR`.
+The downloaded model stays in the repository's `submission/` directory. To compare two local copies
+after a replay, keep both directories and run
 
-**Checkpoint selection.** In our run the RL stage ended at step 251. Steps 200, 250 and 251 tied for the best dev
-score, and our rule (dev score, then lower training FLOPs, then name) picked step 200; only its lineage counts
-towards C_total. `python -m analysis.candidates analysis/data/focus_candidates` shows this ranking from our saved
-dev outputs of the seven candidates of that run (Focus step 32 and RL steps 50–251), and
-`python -m analysis.candidates <replay dir>/candidates` applies the rule to a replay's candidates, which also include
-the 740-step SFT parent and Focus step 16. The recipe always packages step 200.
+```bash
+cmp submission/policy/model_000200.pt "$NANOCHAT_BASE_DIR/submission/policy/model_000200.pt"
+.venv/bin/python -m analysis.candidates "$NANOCHAT_BASE_DIR/candidates"
+```
 
-**Determinism and its scope.** Training stages run with `torch.use_deterministic_algorithms(True)`, cuDNN
-benchmarking off, `CUBLAS_WORKSPACE_CONFIG=:4096:8`, `PYTHONHASHSEED=0` and PyTorch SDPA attention:
-`nanochat/flash_attention.py` would otherwise use Flash Attention 3 kernels when it can download them, which
-depends on the GPU and the network, and those kernels are outside PyTorch's deterministic mode. All our runs used
-SDPA. Two independent replays of this recipe (one NVIDIA L40S each, PyTorch 2.9.1+cu128, CUDA 12.8, `NPROC=1`, about
-8 h 10 min each with the corpora already built) produced byte-identical weights at all 11 saved checkpoints and
-byte-identical outputs on the 638 public items. Against the run in which the model was selected, which has dev
-outputs only, we compared the initial weights and the checkpoints at pretraining steps 4,500 and 6,000, SFT step 740,
-Focus step 32 and RL step 200: all identical (`analysis/data/focus_replays.json`). These replays used the runner of that run; the version here adds the
-environment setup, the candidate evaluation, the forced SDPA attention and the multi-GPU rules below, and
-its end-to-end test from an empty data directory is pending. We have not tested repeatability on other GPU types (including the A100) or with
-`NPROC>1`. Both changes may affect the training trajectory and score. Without the
-deterministic settings, three replays of an earlier recipe of ours scored 37.32, 25.85 and 29.54, so a numerically
-different replay can land several points away from 36.23. Our evaluations also used SDPA; the fixed evaluator uses
-Flash Attention 3 where it can load it, which can change individual answers.
+The ranking command considers every checkpoint in the given folder. For the shared run it prints
+`Selected by the rule: sft:t35_focus:16`. The original seven candidates exclude SFT740 and Focus16.
+Ranking those seven still selects RL200, the step fixed in the recipe (Appendices E and G).
 
-**More than one GPU** (`NPROC=2`, `4`, `8` or `16`; keep one value for the whole run). Every global batch is the
-recipe's. In SFT the per-GPU micro-batch is divided by NPROC, so the number of accumulated micro-batches per step,
-which the SFT learning-rate schedule depends on, stays that of the single-GPU recipe; pretraining keeps its
-micro-batch of 32. The RL stage needs NPROC to divide 16. Each GPU still reads, packs and pads its own share of the
-data, so the training trajectory, the RL token counts and FLOPs, and the RL step at which the stage ends can differ
-from the single-GPU run. If no checkpoint at RL step 200 exists, the runner stops with an error.
+### What reproduced
+
+| Run | Starting data | RL endpoint | Public RL200 | Comparison with F1 |
+|---|---|---:|---:|---|
+| F1 and F2 | Same prepared sources | 251 | 36.23 | All 11 checkpoint digests and complete public output files agree |
+| 5346555 | Empty directory on shared `/scratch` | 251 | 36.23 | All 11 digests, tokenizer, RL200 weights and 638 outputs agree |
+| 5339598 | Empty directory on node-local `/tmp` | 250 | 28.72 | Different CodeParrot fingerprint and weights |
+
+The two fresh builds ran on different nodes. The shared run took 11 h 08 min on one L40S with Python 3.10.22, PyTorch 2.9.1+cu128 and CUDA 12.8.
+It used the release runner and recipe with an existing interpreter set by `CS433_PYTHON`.
+This run did not test automatic environment installation. The node-local run preceded the author-name update.
+In the ledger, `np12_base_6000_5260102` and `np12_b1-length_740_5272869` are names reused from earlier experiments.
+The [recipe](runs/training_recipe.json) starts fresh pretraining with `--init-seed=44`.
+The shared build matched the 11 F1 training source fingerprints and the four-shard FineWeb tokenizer
+source recorded by the node-local run. Both tokenizer files matched F1. Eight of ten package files
+matched the release byte for byte. Only build times in `data_manifest.json` and stage identifiers and
+finish times in `policy/meta_000200.json` differed.
+
+**Storage matters.** The course pipeline reuses a temporary file across shards. A buffered reader can
+retain bytes after the writer truncates the file. At zero-based training row 286,195 of 470,278 CodeParrot
+documents, the shared build reproduced a 5,151-byte fragment from the previous shard. Its fingerprint
+prefix was `00fd9e700dc9`, as in F1 and F2. The local build read current bytes (`e67c4bd81119`).
+The fragment had zero matches in the official public n-gram check. The two runs cannot isolate the effect of
+this record on the score. See Appendix G and the [comparison records](analysis/data/replay_checks.json).
+
+We tested the shared environment deliberately. Outside the repository runner, a probe required previous-shard
+behaviour on test bytes, and a monitor would stop the job if an input fingerprint differed from its reference.
+Neither changed the data. The runner itself has neither condition. It checks the new package against its own
+training ledger. A different filesystem can therefore yield a validly packaged run with different inputs.
+The fixed course pipeline is unchanged. In a probe on one node, the shared file reported
+`st_blksize` of 4 MiB and returned previous bytes. The local file reported 4 KiB and returned current
+bytes. The path and block size alone cannot guarantee how the reader buffers data.
+
+### Which checkpoint was selected
+
+We split the 638 public items by subset into 318 dev and 320 confirmation items (seed 433).
+Earlier full-suite scores were known before the final search. Confirmation and public scores are descriptive.
+Separate evaluation of a split and slicing a full evaluation can yield different answers.
+
+The [original dev screen](analysis/data/focus_candidates/) comprised Focus32 and RL steps 50, 100, 150,
+200, 250 and 251. RL200, RL250 and RL251 tied at 36.31. Our rule ranks by dev score, then lower
+training cost, then name. It selected RL200 before the replays. The same seven steps on the shared
+replay give the same winner. One dev verdict changed at RL100. The original screen used dev alone.
+Outside the fresh runs, we have 638-item evaluations only for RL200 and RL251 among these seven steps.
+Both fresh runs evaluated every saved SFT and RL checkpoint in full.
+
+Across all nine shared checkpoints, Focus16 led on dev (37.35). RL150 had
+the highest public score in that run (37.13). On the eight node-local checkpoints RL150 led on dev.
+These diagnostics do not change the fixed RL200 package. [Table VI](report/report.pdf) and
+[the replay table](analysis/out/rebuilds.csv) cover both runs.
+
+### Compute and analysis
+
+The model has 110.1M parameters in the FLOP formula and 286.3M including embedding tables.
+The table charges the submitted F1 lineage through RL200 once, including rollout costs.
+
+| Stage | FLOPs | Share of B = 3 × 10¹⁸ |
+|---|---:|---:|
+| Pretraining, 6,000 steps (3.15B tokens) | 2.4343e18 | 81.14% |
+| SFT, 740 + 32 steps | 3.0348e17 | 10.12% |
+| RL, 200 steps (5,994,167 math and 3,636,232 code tokens) | 9.6309e15 | 0.32% |
+| **Total** (rule-based data selection, C_data = 0) | **2.7474e18** | **91.58%** |
+
+Through 16 December 2026, 18:43 CET, estimated training compute was 6.60e19 FLOPs including both full
+fresh runs. Exploration accounted for 6.32e19 FLOPs after deducting the selected lineage once.
+Recorded allocations totalled 219.8 GPU-hours across 111 single-GPU jobs, including preparation,
+evaluation and failed or cancelled attempts.
+
+**Reproducibility scope.** The training runner rebuilds the selected recipe. The [analysis guide](analysis/README.md)
+explains how to reproduce the tables and plots from 283 archived evaluations, the two fresh builds and
+supplementary CPU results. The historical ablations are documented in the report and `analysis/data/`.
+The checkout does not include a training runner for every historical experiment. Default-mode retraining
+can yield different weights and scores.
+
+### Determinism and other hardware
+
+Training uses deterministic PyTorch algorithms, cuDNN benchmarking off, `CUBLAS_WORKSPACE_CONFIG=:4096:8`,
+`PYTHONHASHSEED=0` and PyTorch SDPA. The fixed evaluator can use Flash Attention 3 on supported systems.
+F1 and F2 used an earlier entry point with prepared data. Against the original selection run we compared
+the initial token embedding and five checkpoints (pretraining 4,500 and 6,000, SFT740, Focus32 and RL200).
+All matched. The complete shared-storage replay tested the current training entry point on one L40S.
+We have no A100 or multi-GPU reproduction.
+
+The runner accepts `NPROC=1, 2, 4, 8, 16` on one node. It keeps global batches fixed, divides SFT
+micro-batches by the GPU count to preserve gradient accumulation and keeps the pretraining micro-batch
+at 32. The fixed RL stage requires the GPU count to divide 16. Packing, padding and numerical reductions
+can differ across GPU counts. RL token totals, the final step and the resulting score can change.
 
 ## Changes to the course code
 
-None of the files listed as fixed in Section 7 of the handout was modified (checked with `diff` against upstream).
+We compared the 23 fixed files with [the upstream starter at a5c7c4a](https://github.com/epfml/CS433-project-build-your-own-llm/tree/a5c7c4a7b1d650e1f2e990788f28ffd1d75088e0). All matched.
 
 | File | Change | Used by the submitted model |
 |---|---|---|
-| `scripts/base_train.py` | `--init-seed` redraws the initial weights of fresh pretraining with another seed (default 42 keeps the original behaviour); `--weight-decay-horizon` sets the horizon of the cosine weight-decay schedule, so a run stopped at 4,500 steps and resumed to 6,000 follows one schedule; `--reset-mixture-counts` restarts the mixture accounting on resume | `--init-seed=44`, `--weight-decay-horizon=7000` |
-| `scripts/chat_sft.py` | stop condition `<=` → `<`: the loop prefetches one micro-batch, so with one micro-batch per step the old condition stopped one step early. With two or more micro-batches per step, as in all our runs, both conditions end at the same step with the same learning-rate schedule | yes |
-| `nanochat/sft_filters.py` | selection functions for the data pipeline's `filter` hook: `gsm8k_short` (used) and `magicoder_short` (exploration only) | `gsm8k_short` |
+| `scripts/base_train.py` | `--init-seed` redraws the initial weights of fresh pretraining with another seed (default 42 keeps the original behaviour). `--weight-decay-horizon` sets the horizon of the cosine weight-decay schedule, so a run stopped at 4,500 steps and resumed to 6,000 follows one schedule. `--reset-mixture-counts` restarts the mixture accounting on resume | `--init-seed=44`, `--weight-decay-horizon=7000` |
+| `scripts/chat_sft.py` | stop condition `<=` → `<`. The loop prefetches one micro-batch, so with one micro-batch per step the old condition stopped one step early. With two or more micro-batches per step, as in all our runs, both conditions end at the same step with the same learning-rate schedule | yes |
+| `nanochat/sft_filters.py` | selection functions for the data pipeline's `filter` hook, `gsm8k_short` (used) and `magicoder_short` (exploration only) | `gsm8k_short` |
 | `runs/experiment.sh`, `runs/training_recipe.json`, `runs/fill_data_card.py` | the experiment runner, its recipe and the data-card notes | yes |
-| `configs/data/p2_sft_filters.json` | data config of three exploration arms (filtered GSM8K, filtered Magicoder, MetaMathQA), kept as run; its note on `magicoder_short` overstates the check, whose docstring gives the exact rule | no |
-| `scripts/dump_raw_outputs.py` | error analysis: regenerates the official greedy answers and keeps the raw text | no |
-| `analysis/`, `report/` | the report's numbers, figures and checkpoint ranking, recomputed from saved evaluation outputs; the report source | no |
+| `configs/data/p2_sft_filters.json` | data config of three exploration arms (filtered GSM8K, filtered Magicoder, MetaMathQA), kept as run. Its note on `magicoder_short` overstates the check, whose docstring gives the exact rule | no |
+| `get_submission.py` | Retrieve, verify and extract the release asset | no |
+| `scripts/dump_raw_outputs.py` | Regenerates the official greedy answers and keeps the raw text | no |
+| `analysis/`, `report/` | the report's numbers, figures and checkpoint ranking, recomputed from saved evaluation outputs, plus the report source | no |
 | `requirements.txt` | pinned dependencies exported from `uv.lock` (GPU environment and the dev group, which has matplotlib) | no |
 
 **FLOP check.** `python -m scripts.check_flops --depth 12` passes with its default context length of 256 (prefill
-−2.05%; training and decode 0.00%). With `--max-seq-len 1024`, our training context length, the prefill estimate is
-off by −7.31%, beyond the 5% tolerance; training and decode stay at 0.00%. The checker measures attention over the
-full T × T matrix (math SDPA backend), while the course's prefill estimate counts the causal half. The architecture,
+−2.05%, training and decode 0.00%). With `--max-seq-len 1024`, our training context length, the prefill estimate is
+off by −7.31%, beyond the 5% tolerance. Training and decode stay at 0.00%. The checker measures attention over the
+full T × T matrix (math SDPA backend), while the course's prefill estimate counts the causal half. Both checks gave the same results on the unmodified starter. The architecture,
 the checker and the estimators are unchanged from upstream. Prefill estimates enter the budget only through RL
 rollouts, which total 1.65e15 FLOPs (0.06% of B, prefill and decode together), so even a 7.3% error there would move
 C_total by less than 0.005% of B.
 
 ---
+
+<details>
+<summary>Original course README, including baseline examples and the starter checklist</summary>
 
 # CS-433 Project 2, Option A: Compute-Limited LLM Training for Math & Code
 
@@ -964,3 +1024,5 @@ discussions on GitHub.
 *Acknowledgements: the code is adapted from [nanochat](https://github.com/karpathy/nanochat) (MIT license, © Andrej
 Karpathy). Evaluation data comes from the GPT-3 arithmetic tasks, GSM8K, MAWPS and MBPP/MBPP+. Please
 cite them if you use them in your report.*
+
+</details>

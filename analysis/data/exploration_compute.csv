@@ -1,13 +1,15 @@
 block,group,training_flops,basis
-"Search up to the earlier locked model (shared trunk, smoke tests, 28 one-step probes, all routes)",search,2.8024936e19,furthest saved checkpoint of every branch; resumed runs count only the added steps; shared prefixes once
-Ordinary replay 5287110 and two strict seed-42 replays of the locked recipe,locked_replays,8.239623e18,2.746542e18 + 2 x 2.746541e18
-Controlled SFT pair,diagnostics,6.02902e17,2 x (740 + 3) SFT steps
-Short determinism diagnostics,diagnostics,1.3563e16,recorded training FLOPs of the successful paired trials
-"Target35 exploration (4 SFT branches, 2 RL ends)",post_lock,3.7204e16,shared strict training not counted again
-Parallel35 exploration (3 arms),post_lock,2.153764e18,sum of extra_train_flops of the 3 runs
-"Seed35 (init seeds 43 and 44, Focus SFT and RL; includes the submitted lineage)",post_lock,5.5084e18,successful branches
-Ordinary replay A 5322009 of the locked recipe,locked_replays,2.7465e18,one full lineage
-Verify36: ordinary replays B and C of the locked recipe,locked_replays,5.4929994e+18,2 x 2.7464997e18 (locked lineage)
-Verify36: two strict replays of the submitted recipe (RL to step 251),post_lock,5.4998006e+18,Verify36 total 1.09928e19 minus the two ordinary replays
-"Failed ordinary replay B (pretraining to step 4500, estimated)",locked_replays,1.8257e18,estimated from the step count at the same configuration
+"Search up to the earlier locked model (shared trunk, smoke tests, 28 one-step probes, all routes)",search,2.8024935747604554e+19,"estimate from the furthest saved checkpoint of every branch, shared prefixes counted once"
+Ordinary replay 5287110 and two strict seed-42 replays of the locked recipe,locked_replays,8.239623467330544e+18,RL endpoint plus the two strict endpoint budget reports (2.746542040914009e+18 + 2.7465407132082673e+18 + 2.7465407132082673e+18)
+Controlled SFT pair,diagnostics,6.029017405005496e+17,2 x 743 updates at the same batch size and FLOPs per training token as SFT740
+Short determinism diagnostics,diagnostics,1.3562696508241728e+16,sum of successful paired trials
+"Target35 exploration (4 SFT branches, 2 RL ends)",post_lock,3.720401435424019e+16,incremental cost of four SFT branches and two subsequent RL runs (3245769800810496.0 + 3245769800810496.0 + 3245769800810496.0 + 3245769800810496.0 + 1.2147418968667632e+16 + 1.2073516182330576e+16)
+Parallel35 exploration (3 arms),post_lock,2.1537641616470943e+18,"extra_train_flops for longer, sft and shorter (1.0222005389224888e+18 + 3.122440779571932e+17 + 8.193195447674122e+17)"
+"Seed35 (initialisation seeds 43 and 44, then Focus and RL on seed 44)",post_lock,5.508432656844808e+18,"incremental training FLOPs by arm, including the original selection run (2.7465868065907026e+18 + 2.746563716809813e+18 + 1.5282133444292608e+16)"
+Ordinary replay A 5322009 of the locked recipe,locked_replays,2.746497653914859e+18,A terminal ledger at RL step 250
+Verify36: ordinary replays B and C of the locked recipe,locked_replays,5.49314883267674e+18,B and C terminal ledgers at RL steps 249 and 250 (2.7465728834839496e+18 + 2.7465759491927905e+18)
+Verify36: two strict replays to RL step 251 (includes the submitted F1 lineage through RL step 200),post_lock,5.499686381254271e+18,F1 and F2 terminal ledgers (2.7498431906271355e+18 + 2.7498431906271355e+18)
+"Failed ordinary replay B (pretraining to step 4500, estimated)",locked_replays,1.825745512955904e+18,estimate from 4500 pretraining steps at the same per-step cost
 Order2 SFT and partial RL (estimated),post_lock,3.051e17,RL100 approximated as twice the logged RL50
+Fresh build on node-local storage (5339598),rebuild,2.7497912371251845e+18,Full trajectory through RL250 including the fixed RL200 candidate once
+Fresh build on shared storage (5346555),rebuild,2.7498431906271355e+18,"Full trajectory through RL251, including RL200 once"

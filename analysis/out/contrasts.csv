@@ -1,5 +1,5 @@
 key,label,evidence,figure,diff,lo,hi,gained,lost,n
-Format,SFT format: M3 vs chat51,confirm,yes,9.7761,5.7935,13.8815,45,10,320
+Format,SFT mix: M3 vs chat51,confirm,yes,9.7761,5.7935,13.8815,45,10,320
 Mixture,PT mixture: PM-20 vs PM-100,confirm,yes,5.1448,1.5267,8.9201,34,16,320
 Length,PT length: 6000 vs 3000 steps,confirm,yes,6.1005,0.7491,11.4192,56,35,320
 RLvsSFT,RL (12M tokens) vs SFT parent,confirm,yes,5.1149,1.1892,9.1284,38,20,320

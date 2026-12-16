@@ -33,7 +33,7 @@ scores.csv,reports/CS433_Scores_20261215.csv,283
 focus_candidates/,experiment_results/seed35/focus/dev/focus-*.json(l),318 each
 focus_replays.json,"experiment_results/verify36/f1/ and f2/: checkpoints.json, matches.json, public-outputs.jsonl, job.out",
 dev_correct.csv,archive_path column of scores.csv (dev rows): per-item correctness on the 318 dev items in sorted id order,261
-exploration_compute.csv,compiled from the checkpoint ledgers and job records of every run (see its basis column); the two rows marked estimated are estimates,12
+exploration_compute.csv,Checkpoint ledgers and job records through 5346555 (see basis column),14
 determinism/by_step.csv,experiment_results/determinism_audit/by_step.csv,16
 determinism/control_vs_strict.csv,experiment_results/determinism_audit/control_vs_strict.csv,8
 determinism/isolated_attention.csv,experiment_results/determinism_audit/isolated_attention.csv,
@@ -41,3 +41,42 @@ determinism/verification.json,experiment_results/determinism_audit/verification.
 pretraining_screen.csv,experiment_results/next1212/pretraining_screen.csv,7
 verify36_jobs.csv,experiment_results/verify36/status.txt (scheduler accounting of the four Verify36 jobs; one NVIDIA L40S each),4
 sft_screen.csv,"experiment_results/next1212/kuma/logs/ (Candidate token shares, see log column for filenames)",8
+replay_checks.json,"Verify36 F1/F2 logs, cold36, cold36_debug and scratch36 records (storage probe, run, training and package comparisons)",
+gpu_allocations.csv,"Kuma accounting and status snapshots listed per row, one GPU per job",111
+rebuild_candidates/rl-seed_focus_rl-100.json,experiment_results/cold36/candidates/rl-seed_focus_rl-100.json,638
+rebuild_candidates/rl-seed_focus_rl-100.jsonl,experiment_results/cold36/candidates/rl-seed_focus_rl-100.jsonl,638
+rebuild_candidates/rl-seed_focus_rl-150.json,experiment_results/cold36/candidates/rl-seed_focus_rl-150.json,638
+rebuild_candidates/rl-seed_focus_rl-150.jsonl,experiment_results/cold36/candidates/rl-seed_focus_rl-150.jsonl,638
+rebuild_candidates/rl-seed_focus_rl-200.json,experiment_results/cold36/candidates/rl-seed_focus_rl-200.json,638
+rebuild_candidates/rl-seed_focus_rl-200.jsonl,experiment_results/cold36/candidates/rl-seed_focus_rl-200.jsonl,638
+rebuild_candidates/rl-seed_focus_rl-250.json,experiment_results/cold36/candidates/rl-seed_focus_rl-250.json,638
+rebuild_candidates/rl-seed_focus_rl-250.jsonl,experiment_results/cold36/candidates/rl-seed_focus_rl-250.jsonl,638
+rebuild_candidates/rl-seed_focus_rl-50.json,experiment_results/cold36/candidates/rl-seed_focus_rl-50.json,638
+rebuild_candidates/rl-seed_focus_rl-50.jsonl,experiment_results/cold36/candidates/rl-seed_focus_rl-50.jsonl,638
+rebuild_candidates/sft-np12_b1-length_740_5272869-740.json,experiment_results/cold36/candidates/sft-np12_b1-length_740_5272869-740.json,638
+rebuild_candidates/sft-np12_b1-length_740_5272869-740.jsonl,experiment_results/cold36/candidates/sft-np12_b1-length_740_5272869-740.jsonl,638
+rebuild_candidates/sft-t35_focus-16.json,experiment_results/cold36/candidates/sft-t35_focus-16.json,638
+rebuild_candidates/sft-t35_focus-16.jsonl,experiment_results/cold36/candidates/sft-t35_focus-16.jsonl,638
+rebuild_candidates/sft-t35_focus-32.json,experiment_results/cold36/candidates/sft-t35_focus-32.json,638
+rebuild_candidates/sft-t35_focus-32.jsonl,experiment_results/cold36/candidates/sft-t35_focus-32.jsonl,638
+public/cpu_rl200.jsonl,reports/RC1_QA_20261215/evidence/rl200-outputs.jsonl,638
+public/cpu_rl251.jsonl,reports/RC1_QA_20261215/evidence/rl251-outputs.jsonl,638
+shared_candidates/rl-seed_focus_rl-100.json,experiment_results/scratch36/candidates/rl-seed_focus_rl-100.json,638
+shared_candidates/rl-seed_focus_rl-100.jsonl,experiment_results/scratch36/candidates/rl-seed_focus_rl-100.jsonl,638
+shared_candidates/rl-seed_focus_rl-150.json,experiment_results/scratch36/candidates/rl-seed_focus_rl-150.json,638
+shared_candidates/rl-seed_focus_rl-150.jsonl,experiment_results/scratch36/candidates/rl-seed_focus_rl-150.jsonl,638
+shared_candidates/rl-seed_focus_rl-200.json,experiment_results/scratch36/candidates/rl-seed_focus_rl-200.json,638
+shared_candidates/rl-seed_focus_rl-200.jsonl,experiment_results/scratch36/candidates/rl-seed_focus_rl-200.jsonl,638
+shared_candidates/rl-seed_focus_rl-250.json,experiment_results/scratch36/candidates/rl-seed_focus_rl-250.json,638
+shared_candidates/rl-seed_focus_rl-250.jsonl,experiment_results/scratch36/candidates/rl-seed_focus_rl-250.jsonl,638
+shared_candidates/rl-seed_focus_rl-251.json,experiment_results/scratch36/candidates/rl-seed_focus_rl-251.json,638
+shared_candidates/rl-seed_focus_rl-251.jsonl,experiment_results/scratch36/candidates/rl-seed_focus_rl-251.jsonl,638
+shared_candidates/rl-seed_focus_rl-50.json,experiment_results/scratch36/candidates/rl-seed_focus_rl-50.json,638
+shared_candidates/rl-seed_focus_rl-50.jsonl,experiment_results/scratch36/candidates/rl-seed_focus_rl-50.jsonl,638
+shared_candidates/sft-np12_b1-length_740_5272869-740.json,experiment_results/scratch36/candidates/sft-np12_b1-length_740_5272869-740.json,638
+shared_candidates/sft-np12_b1-length_740_5272869-740.jsonl,experiment_results/scratch36/candidates/sft-np12_b1-length_740_5272869-740.jsonl,638
+shared_candidates/sft-t35_focus-16.json,experiment_results/scratch36/candidates/sft-t35_focus-16.json,638
+shared_candidates/sft-t35_focus-16.jsonl,experiment_results/scratch36/candidates/sft-t35_focus-16.jsonl,638
+shared_candidates/sft-t35_focus-32.json,experiment_results/scratch36/candidates/sft-t35_focus-32.json,638
+shared_candidates/sft-t35_focus-32.jsonl,experiment_results/scratch36/candidates/sft-t35_focus-32.jsonl,638
+sft_decision.csv,Dev scores and arithmetic call flags from the three original SFT screens (paths in record),3

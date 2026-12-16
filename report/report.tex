@@ -5,80 +5,68 @@
 \input{results.tex}
 \newcommand{\B}{B}
 \begin{document}
-\title{Ablations under Training Noise: A Reproducible Math-and-Code Language Model Trained with $2.75\times10^{18}$ FLOPs}
+\title{Data Mixtures and Retraining Variability in a Math-and-Code Language Model Trained with $2.75\times10^{18}$ FLOPs}
 \author{Boyang Hu, Jinrun Jiang, Yunqing Pan\\\textit{Equal contribution. Authors are listed alphabetically by surname.}\\CS-433 Machine Learning, EPFL -- Fall 2026, Project 2 (Option A)}
 \maketitle
 
 \begin{abstract}
-We train a depth-12 Transformer (110M parameters in the FLOP formula) from scratch for grade-school math and basic
-Python within a budget of $\B=3\times10^{18}$ FLOPs, using the fixed pretraining--SFT--RL pipeline of the course.
-We used 318 public items for development and 320 for confirmation. On confirmation, math-and-code-only SFT
-outscored a chat-heavy mixture by \CFormat{} points, domain pretraining improved on web text by \CMixture{},
-and adding 12M RL tokens improved on the SFT parent by \CRLvsSFT{}. Separately, early RL improved dev scores
-on \RLRoutesImproved{} of \RLRoutes{} routes. Retraining our first locked recipe with the same seed gave
-\OrdA{}, \OrdB{} and \OrdC{} points on the public suite, a spread larger than most single-run gains.
-We chose a recipe that reproduced bit for bit in two single-GPU retrainings.
-It scores \FocusPublic{} on the public suite (our run of the course baseline: \BaselinePublic) with \PctTotal\% of the
-budget, \FinalVsLockedPublic{} points \FinalVsLockedPublicCI{} relative to the locked model.
+We trained a depth-12 Transformer for grade-school mathematics and Python within a budget of $\B=3\times10^{18}$ FLOPs.
+We screened models on 318 public items. On the remaining 320, the largest paired difference was
+\CFormat{} points for worked programs versus a chat-heavy mixture. Mixing domain data into web pretraining
+gave \CMixture{} and adding reinforcement learning to a supervised model gave \CRLvsSFT{}. These comparisons omit retraining noise. Three reruns of our first choice scored \OrdA{}, \OrdB{} and \OrdC{} on all 638 items.
+Our final model scored \FocusPublic{} at \PctTotal\% of the budget. With deterministic training on one L40S,
+a fresh build on shared storage reproduced its weights and outputs. It also reproduced a stale read in the course data pipeline. A node-local build read a different CodeParrot record and scored \FreshPublic{}.
 \end{abstract}
 
 \section{Introduction}
-The task fixes the data catalog, tokenizer, RL algorithm and inference (one greedy answer, calculator tool) and scores
-a model by $S=100\times$ the mean accuracy over four subsets: arithmetic~\cite{brown2020gpt3}, GSM8K word
+The course fixes the data catalogue, tokenizer, reinforcement learning (RL) algorithm and inference~\cite{handout}. It scores
+one greedy answer per problem with calculator access. The score is 100 times the mean accuracy across arithmetic~\cite{brown2020gpt3}, GSM8K word
 problems~\cite{cobbe2021gsm8k}, Python \texttt{solution()} programs for MAWPS word
-problems~\cite{koncel2016mawps,gao2023pal} and MBPP functions~\cite{austin2021mbpp}~\cite{handout}. Only the training compute of the submitted weights counts
-towards~\B. The levers are thus the model scale, the data recipe and the split of~\B{} between stages. Following
+problems~\cite{koncel2016mawps,gao2023pal} and MBPP functions~\cite{austin2021mbpp}. Only the training compute of the submitted weights counts
+towards~\B. We can vary model size, data and the division of~\B{} across stages. Following
 compute-optimal scaling~\cite{hoffmann2022chinchilla,kaplan2020scaling} and data-centric small-model
 training~\cite{gunasekar2023textbooks,allal2025smollm2,liu2023tinygsm}, we kept the baseline width--depth (d12) and
-studied data composition and training length. We ask which choices improve the score and which conclusions
-survive retraining. We first compare matched checkpoints on the same items (Section~\ref{sec:ablations}).
-We then measure the variability of full training runs (Section~\ref{sec:repro}) and examine errors by task and
-possible overlap between data sources (Section~\ref{sec:analysis}).
+studied data composition and training length. We expected task-aligned data to help and short RL to beat additional supervised fine-tuning (SFT) at similar cost.
+We compare checkpoints on the same items (Section~\ref{sec:ablations}), measure variability across
+retrainings (Section~\ref{sec:repro}) and examine errors and overlap (Section~\ref{sec:analysis}).
 
 \section{Setup and protocol}\label{sec:setup}
-\textbf{Model and pipeline.} A nanochat~\cite{karpathy2025nanochat} Transformer with 12 layers, width 768, six heads of
-dimension 128, full attention over $T=1{,}024$ tokens and a 32,768-token vocabulary: $N=1.101\times10^8$ parameters in
-the FLOP formula ($2.86\times10^8$ with the embedding tables), $F=6N+12ndT=7.74\times10^8$ FLOPs per training
-token. Pretraining uses Muon~\cite{jordan2024muon}
-for matrices and AdamW elsewhere; SFT continues with the same optimizers; RL is the course's fixed policy gradient with a
+\textbf{Model and pipeline.} Our nanochat~\cite{karpathy2025nanochat} Transformer has $n=12$ layers, width $d=768$, six heads of
+dimension 128, full attention over $T=1{,}024$ tokens and a 32,768-token vocabulary. We count $N=1.101\times10^8$ parameters in
+the FLOP formula ($2.86\times10^8$ with the embedding tables), giving $F=6N+12ndT=7.74\times10^8$ FLOPs per training
+token. Pretraining and SFT use Muon~\cite{jordan2024muon} for block matrices and AdamW elsewhere. RL is the course's fixed policy gradient with a
 group-mean baseline, a simplified GRPO~\cite{shao2024deepseekmath}, on GSM8K, TinyGSM and MBPP problems, for which we choose only the token counts.
 
-\textbf{Validation protocol.} Before selection we split the 638 public items once (seed 433, stratified by subset)
-into a development (dev) split of 318 items and a confirmation split of 320. Checkpoints within each route were ranked on
-dev with the official evaluator (the submitted runner evaluates every saved SFT and RL checkpoint on all 638
-items). After the first model was locked, 12 earlier conditions were evaluated separately on the confirmation split;
-these scores were not used to choose a setting. The full-suite scores of the locked model and of its retrainings were
-known before the later experiments, so the confirmation and public scores of the submitted model are descriptive. Dev
-and confirmation rank the 12 conditions almost identically (Pearson $r=\DevConfirmPearson$, Spearman
-$\rho=\DevConfirmSpearman$). Differences between two models are paired: we resample items within each subset (20,000
-draws) and report 95\% percentile intervals. They reflect item sampling given the trained checkpoints, not training
-noise (Section~\ref{sec:repro}) or selection, and are not corrected for multiple comparisons.
+\textbf{Validation protocol.} We split 638 public items by subset (seed 433) into 318 development (dev) and
+320 confirmation items. We screened checkpoints on dev with the official evaluator. After the first lock, we
+evaluated 12 earlier conditions separately on confirmation. Their dev and confirmation rankings agreed closely
+(Spearman $\rho=\DevConfirmSpearman$). We had already seen public results for the locked recipe before later
+experiments, so the final scores are descriptive. Some historical checkpoints lack full-suite results. Batch composition can change individual greedy outputs. The current runner evaluates every saved SFT and RL checkpoint on 638 items (Appendix~\ref{app:rebuild}).
+We resampled paired items within subsets (20,000 draws, seed 433). The 95\% percentile intervals condition on the trained
+checkpoints and omit training and selection variability. We made no multiplicity adjustment.
 
 \textbf{Compute accounting.} Training FLOPs come from the checkpoint ledgers written by the course scripts.
-Exploration is reported separately (Appendix~\ref{app:compute}): through the two strict replays the project used \ProjectFlops{} training FLOPs, of
-which \ExplorationFlops{} (\ExplorationRatio{} times the submitted lineage) were exploration. The unmodified FLOP
-checker passes at its default context length of 256. At 1,024 tokens the prefill estimate differs by $-7.31\%$,
+Including both fresh builds (Appendix~\ref{app:compute}), we estimate \ProjectFlops{} training FLOPs, of which \ExplorationFlops{} went to exploration. The unmodified FLOP
+checker passes at its default context length of 256. At 1,024 tokens prefill misses the 5\% tolerance ($-7.31\%$), as in the starter,
 while training and decode agree. Applying that relative error to all RL rollouts would change the total by less
 than $0.005\%$ of \B.
 
 \section{Ablations and decisions}\label{sec:ablations}
-Fig.~\ref{fig:landscape} shows our dev evaluations against the compute of their lineage; Fig.~\ref{fig:contrasts}
-the confirmed contrasts. Small runs informed each large decision.
+Fig.~\ref{fig:landscape} shows our dev evaluations against the compute of their lineage. Fig.~\ref{fig:contrasts}
+shows paired comparisons.
 
 \textbf{Pretraining mixture.} We mixed FineWeb~\cite{penedo2024fineweb}, FineMath~\cite{allal2025smollm2}
-and CodeParrot~\cite{codeparrot}. After 1,500 pretraining steps, before SFT, we ranked four planned mixtures
-by mean bits per byte on held-out GSM8K, TinyGSM and MBPP conversations. The 20/48/32\% mix (PM-20) had the
-lowest loss. After 170 SFT steps (23\% of \B{} in total), PM-20 beat pure FineWeb by \CMixture{} points
-\CMixtureCI{} on confirmation. Four of seven mixtures scored higher on dev (best 15.4 vs 13.3).
-We promoted PM-20 on the proxy alone.
+and CodeParrot~\cite{codeparrot}. We scored four planned mixtures at pretraining step 1,500 by mean bits per byte on held-out GSM8K, TinyGSM and MBPP conversations. The 20/48/32\% mix (PM-20) had the
+lowest proxy loss (0.665, versus 1.741 for pure FineWeb). After 170 SFT steps (23\% of \B{} in total), PM-20 beat pure FineWeb by \CMixture{} points
+\CMixtureCI{} on confirmation. Four of seven mixtures outscored PM-20 on dev (best 15.4 vs 13.3).
+The proxy determined promotion in this case (Appendix~\ref{app:controls}).
 
-\textbf{Pretraining length.} With the mixture fixed, branches of one constant-learning-rate run (shared cosine
-weight-decay horizon, \texttt{-{}-weight-decay-horizon}) were cooled down at 3,000, 4,500, 6,000 and 7,000 steps and
-fine-tuned identically for 370 SFT steps: dev 23.9, 26.0, 31.2 and 25.1. 6,000 steps beat 3,000 by \CLength{}
+\textbf{Pretraining length.} Four PM-20 branches shared a constant-rate training prefix and a cosine
+weight-decay horizon. After cooling down to 3,000, 4,500, 6,000 or 7,000 steps, each received 370 SFT steps. Dev scores were 23.9, 26.0, 31.2 and 25.1. 6,000 steps beat 3,000 by \CLength{}
 \CLengthCI{} on confirmation, a contrast of two single runs. We kept 6,000 steps (\PretrainTokens{}B tokens, 29 tokens per parameter of the FLOP formula), the best
-of the four lengths on dev; the drop at 7,000 steps is a single run and within retraining noise.
+of the four lengths on dev. With one run per length, we cannot separate the drop at 7,000 steps from training variation.
 
-\textbf{SFT data and length.} On an earlier base (step 2,200), we replaced TinyGSM demonstrations with
+\textbf{SFT data and length.} On an earlier base (6,620 cumulative steps), we replaced TinyGSM demonstrations with
 SmolTalk~\cite{allal2025smollm2} for 370 SFT steps. Dev scores fell from 26.2 to 20.7 to 14.5 as chat rose
 from 0 to 10 to 51\%. On confirmation, the no-chat mixture beat 51\% chat by \CFormat{} \CFormatCI{}.
 The Magicoder~\cite{wei2024magicoder} and MetaMathQA~\cite{yu2024metamath} mixtures scored similarly on dev
@@ -91,20 +79,20 @@ from 0.89\% to 0.48\%, so the last comparison also changes the data mix (Appendi
 exceeded the SFT parent by \RLRoutesGain{} dev points \RLRoutesGainCI, but \RLRoutesDeclined{} of the \RLRoutes{}
 routes were lower again at step 400. Starting from the 740-step SFT model, RL
 quotas of 6, 12, 20 and 40M tokens ended at 36.9, 37.9, 36.1 and 35.8 on dev. On confirmation, the 12M-token run
-(\LockedConfirmSeparate) beat its SFT parent by \CRLvsSFT{} \CRLvsSFTCI, and an SFT-only run of 764 steps on the same
-base and mixture with training FLOPs within 0.1\%, by \CRLvsMatchedSFT{} \CRLvsMatchedSFTCI. Its advantage over the
+(\LockedConfirmSeparate{}, versus \LockedConfirm{} when sliced from the full run) beat its SFT parent by \CRLvsSFT{} \CRLvsSFTCI, and an SFT-only run of 764 steps on the same
+base and mixture with total training FLOPs within 0.1\%, by \CRLvsMatchedSFT{} \CRLvsMatchedSFTCI. Its advantage over the
 40M run at step 200 was less clear (\CRLvsEarly{} \CRLvsEarlyCI). The quota changes both duration and
-learning-rate decay. At the course estimate of $1.35F$ per token, 12M tokens cost 0.4\% of \B.
+learning-rate decay. The course approximation of $1.35F$ per token puts 12M tokens at 0.4\% of \B.
 
 \textbf{First lock.} On 12 December, after seeing the 12M dev score, we amended the rule before the last
-round of runs. The 12M endpoint won among six candidates (dev \LockedDev, confirmation \LockedConfirm,
+round of runs. The 12M endpoint won among six candidates (dev \LockedDev, confirmation slice \LockedConfirm,
 public \LockedPublic). Holding those six fixed, the rule selected the same checkpoint on only
 \LockRuleShare\% of bootstrap resamples of the dev items (Appendix~\ref{app:controls}).
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/landscape.pdf}
-\caption{All dev evaluations of the project (SFT and RL checkpoints of every route; a repeated evaluation of the
+\caption{Dev evaluations through the prepared-data replays (a repeated evaluation of the
 locked checkpoint is left out) against the training FLOPs of their lineage. Two exploratory runs exceeded \B{} and were
 never candidates.}
 \label{fig:landscape}
@@ -113,67 +101,65 @@ never candidates.}
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/contrasts.pdf}
-\caption{Paired score differences with 95\% item-bootstrap intervals. Blue: confirmation split (320 items); orange:
-dev split (318 items), on which the Focus variant and seed were also selected (both arms include RL). The intervals do
-not include retraining noise.}
+\caption{Paired score differences with 95\% item-bootstrap intervals. Blue circles use 320 confirmation items.
+Orange squares compare Focus and standard SFT at the RL endpoints for seeds 42 and 44 on the 318 dev
+items used for selection. Intervals omit training variability.}
 \label{fig:contrasts}
 \end{figure}
 
 \section{Reproducibility and the final model}\label{sec:repro}
-\textbf{Retraining noise.} Three reruns of the locked recipe with identical seed and data scored
-\OrdA, \OrdB{} and \OrdC{} on the public suite (mean \OrdMean, SD \OrdSD). A separate earlier replay
-scored \EarlyReplay{} (Fig.~\ref{fig:repro}a). Selection among noisy runs can inflate the winning
+\textbf{Retraining noise.} With the same seed and data, three planned repeats of the locked recipe scored
+\OrdA, \OrdB{} and \OrdC{} at their RL endpoints (public mean \OrdMean, SD \OrdSD).
+An earlier replay (\EarlyReplay{}) failed its ledger check after evaluation (Fig.~\ref{fig:repro}a).
+Including it gives mean \WithEarlyMean{} and SD \WithEarlySD{}. Selection among noisy runs can inflate the winning
 score~\cite{cawley2010overfitting,bouthillier2021variance,dodge2020finetuning}. Gradients already differed
 at the first update in two otherwise identical processes. In an isolated SDPA backward pass, query gradients
 changed on five of five repeat calls under default settings and on none under strict settings.
 This identifies one source of variation. With \texttt{torch.use\_deterministic\_algorithms}, a fixed cuBLAS
-workspace and fixed hashing, two seed-42 reruns produced identical weights and outputs and scored
+workspace and Python hash seed, two seed-42 reruns produced identical weights and outputs and scored
 \StrictSeedFortyTwo{}. To match these runs, the submitted runner forces PyTorch SDPA for training even
 when Flash Attention 3 is available.
 
 \textbf{Seeds and Focus SFT.} Under deterministic training, the standard recipe reached \SeedDevFortyTwo,
 \SeedDevFortyThree{} and \SeedDevFortyFour{} on dev for initialisation seeds 42, 43 and 44 (Fig.~\ref{fig:repro}b).
-GSM8K was the weakest math subset, and its wrong answers used more inference tokens than its correct ones. We
+Low GSM8K accuracy on our locked model motivated a follow-up. We
 hypothesised that a final SFT stage concentrated on brief, calculator-anchored demonstrations would help without
-hurting Python math. We screened four 32-step variants on the seed-42 model (batch 128, fresh optimizer) and continued
-the two best on dev with RL; the better RL result came from ``Focus''. Its target mixture before packing is 75\% GSM8K
-training solutions selected by a fixed rule (one or two calculator calls, final answer equal to the last calculator
-result, at most four lines; \GsmShortPass{} of \GsmShortRaw{} pass, \GsmShortTrain{} used for training) and 5/15/5\%
-full GSM8K, TinyGSM and Magicoder, at 0.1$\times$ the learning rate with linear decay. We also tested seed 44,
-the stronger of seeds 43 and 44. At the RL endpoints, Focus changed dev scores by
+hurting Python math. We ranked four seed-42 variants by their better dev score at step 16 or 32 (batch 128, fresh optimizer).
+After RL, Focus-32 outscored Strong-16 at their endpoints (31.80 vs 30.68). It targeted 75\% short GSM8K
+solutions, 5\% full GSM8K, 15\% TinyGSM and 5\% Magicoder before packing. Short solutions had one or two calculator
+outputs, a final answer equal to the last output and at most four nonempty text lines excluding the answer.
+Of \GsmShortRaw{} examples, \GsmShortPass{} passed and \GsmShortTrain{} entered the training pool.
+Focus used a $0.1\times$ learning rate with linear decay. We chose seed 44 over 43 by standard RL endpoint score. Comparing Focus to standard SFT at the RL endpoints gave
 \CFocusSeedFortyTwo{} \CFocusSeedFortyTwoCI{} and \CFocusSeedFortyFour{} \CFocusSeedFortyFourCI{}
 for seeds 42 and 44. Arithmetic changed by \FocusFortyTwoArith{} and \FocusFortyFourArith{} correct out of 100.
-GSM8K, our target, changed by \FocusFortyTwoGsm{} and \FocusFortyFourGsm{} out of 73. Arithmetic also varied
+GSM8K changed by \FocusFortyTwoGsm{} and \FocusFortyFourGsm{} out of 73. Arithmetic also varied
 most across ordinary retrainings, so these two comparisons cannot isolate a Focus effect.
 Before RL, Focus lowered the seed-44 dev score from 35.0 to 32.7.
 
-\textbf{Final model.} Seed 44 + Focus, followed by the fixed RL stage, scored \FocusDev{} on dev at RL steps 200, 250
-and 251; a rule fixed beforehand broke ties by lower compute and selected step 200 (correctness differs on
-\RLTwoHundredVsEndDisagree{} dev items between steps 200 and 251). Two independent deterministic replays of the whole
-recipe on one GPU each matched each other bit for bit at all 11 checkpoints and on all 638 outputs, and matched the
-selection run at the initial weights and the five checkpoints we compared. Table~\ref{tab:scores} compares it with the baseline and
-the locked model, and Table~\ref{tab:compute} gives its compute. On the public suite it gains \FinalVsLockedGained{}
-items and loses \FinalVsLockedLost{} relative to the locked model, a difference of \FinalVsLockedPublic{}
-\FinalVsLockedPublicCI{} (confirmation split: \CFinalVsLocked{} \CFinalVsLockedCI). We accept a 1.3-point lower
-observed score, whose interval includes zero but does not show equivalence, for a score that replays reproduced
-exactly in our environment.
+\textbf{Final model.} We selected seed 44, Focus-32 and RL200. Among the seven screened checkpoints,
+RL steps 200, 250 and 251 tied at \FocusDev{} on dev. The preset cost tie-break favoured step 200.
+Steps 200 and 251 differed on \RLTwoHundredVsEndDisagree{} dev verdicts.
+Two deterministic replays on the same prepared corpus (F1 and F2, one L40S each) matched on all 11
+checkpoint digests and the complete public output file. Five checkpoints and the initial token embedding
+also matched the selection run. Knowing both public scores, we chose F1 over the higher-scoring lock
+because F1 repeated exactly on prepared data (Tables~\ref{tab:scores} and \ref{tab:compute}).
+Relative to the first lock, F1 gained \FinalVsLockedGained{} items and lost
+\FinalVsLockedLost{} on the public suite. The difference of \FinalVsLockedPublic{} points
+\FinalVsLockedPublicCI{} does not establish equivalence.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/reproducibility.pdf}
 \caption{(a) Public scores. Filled circles show the three default reruns used for the SD. The open circle
-marks an earlier replay. Each pair of strict reruns overlaps exactly. (b) Dev scores at the RL endpoints
+marks a separate replay. Each strict pair overlaps. Orange squares show the final recipe at RL200.
+(b) Dev scores at the RL endpoints
 with standard SFT (blue) and with additional Focus SFT (orange).}
 \label{fig:repro}
 \end{figure}
 
 \begin{table}[t]
 \centering
-\caption{Official scores. Correct answers on the public suite per subset (arithmetic, GSM8K, Python math, MBPP;
-200/147/200/91 items), and scores on all 638 items, the dev split and the confirmation split, both slices of the same 638-item
-evaluation. Separate split evaluations, used for the ablations, can differ slightly because batched decoding depends on
-the batch composition (Locked, confirmation: \LockedConfirmSeparate). Baseline: our run of the course baseline;
-Locked: the model locked on 12 December.}
+\caption{Public validation scores. The first four task columns give counts out of 200, 147, 200 and 91. Dev and Conf. are slices of one 638-item run. We retrained the baseline on one L40S (handout A100 score 8.87~\cite{handout}). Shared and Local are fresh builds at RL200.}
 \label{tab:scores}
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{lrrrrrrr}
@@ -183,6 +169,8 @@ Model & Arith. & GSM & PyM. & MBPP & Public & Dev & Conf.\\
 Baseline & \BaselinePublicArith & \BaselinePublicGsm & \BaselinePublicPyMath & \BaselinePublicMbpp & \BaselinePublic & \BaselineDev & \BaselineConfirm\\
 Locked & \LockedPublicArith & \LockedPublicGsm & \LockedPublicPyMath & \LockedPublicMbpp & \LockedPublic & \LockedDev & \LockedConfirm\\
 \textbf{Submitted} & \FocusPublicArith & \FocusPublicGsm & \FocusPublicPyMath & \FocusPublicMbpp & \textbf{\FocusPublic} & \FocusDev & \FocusConfirm\\
+Shared & \SharedPublicArith & \SharedPublicGsm & \SharedPublicPyMath & \SharedPublicMbpp & \SharedPublic & \SharedDev & \SharedConfirm\\
+Local & \FreshPublicArith & \FreshPublicGsm & \FreshPublicPyMath & \FreshPublicMbpp & \FreshPublic & \FreshDev & \FreshConfirm\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -190,7 +178,7 @@ Locked & \LockedPublicArith & \LockedPublicGsm & \LockedPublicPyMath & \LockedPu
 \begin{table}[t]
 \centering
 \caption{Training compute of the submitted weights ($\B=3\times10^{18}$ FLOPs), from the checkpoint ledger. RL
-tokens: \RLMathTokens{} math and \RLCodeTokens{} code; RL FLOPs include the rollouts.}
+used \RLMathTokens{} math and \RLCodeTokens{} code tokens. $C_\mathrm{RL}$ includes $1.65\times10^{15}$ rollout FLOPs.}
 \label{tab:compute}
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{lrr}
@@ -208,74 +196,70 @@ $C_\mathrm{data}$ (rule-based selection) & 0 & --\\
 \end{table}
 
 \section{Analysis}\label{sec:analysis}
-\textbf{Per-subset errors.} \emph{Arithmetic} (96/200): addition is mostly right (\ArithAddTwo{} two-digit,
-\ArithAddThree{} three-digit) and multiplication partly (\ArithMulTwo), but subtraction fails (\ArithSubTwo{} and
-\ArithSubThree), and only \ArithNegative{} items with a negative result are correct versus \ArithPositive{} otherwise.
-Arithmetic also carries most of the retraining noise: the best and worst default-mode replays differ by
-\OrdABGap{} points, of which \OrdABArithPoints{} come from arithmetic alone (\OrdAArith{} vs \OrdBArith{} correct).
+\textbf{Per-subset errors.} Of 200 \emph{arithmetic} problems, F1 solved 96. It did best on addition
+(\ArithAddTwo{} two-digit, \ArithAddThree{} three-digit), then multiplication (\ArithMulTwo) and
+subtraction (\ArithSubTwo{}, \ArithSubThree). Accuracy was \ArithNegative{} for negative answers and
+\ArithPositive{} otherwise. Arithmetic accounted for \OrdABArithPoints{} of the \OrdABGap{} points
+between the best and worst default reruns (\OrdAArith{} vs \OrdBArith{} correct).
 \emph{GSM8K} (34/147). Incorrect responses used more tokens (median \GsmTokensWrong{} vs
 \GsmTokensCorrect{}, including the prompt). Length alone cannot distinguish harder questions from inefficient solutions.
-\emph{Python math} (141/200) is the strongest subset: its
+\emph{Python math} (141/200) is the strongest subset. Its
 \texttt{def solution()} template matches TinyGSM programs in SFT and the RL problems, and all 200 programs parse.
-\emph{MBPP} (3/91) is the weakest: \MbppUnparsable{} programs do not parse and \MbppWrong{} parse and define the
-requested function but fail the tests (wrong results or runtime errors). The ``code'' score is therefore program-aided
-math rather than general programming; the few MBPP training problems (446 in SFT, 420 in RL) are one likely
-limit.
+\emph{MBPP} (3/91) is the weakest. \MbppUnparsable{} programs do not parse and \MbppWrong{} parse and define the
+requested function but fail the tests (wrong results or runtime errors). Python math contributes most of our code score. The small MBPP pools
+(446 training problems in SFT, 420 in RL) may limit general programming performance.
 
-\textbf{Interpretation.} The clearest gains came from training examples close to the evaluation tasks.
-Replacing TinyGSM with chat removed worked programs and introduced a different answer style.
-Our design cannot separate these effects. The early RL gains diminished on most routes.
+\textbf{Interpretation.} Replacing TinyGSM with chat removed worked programs and changed the answer style.
+Our design cannot separate these effects. Early RL gains diminished on most routes.
 
-\textbf{Trade-offs.} We spent 81\% of \B{} on pretraining, 10\% on SFT and 0.3\% on RL, and left 8\%: the
-7,000-step branch and a 1,480-step SFT, the obvious uses, scored lower on dev or exceeded \B. Model size was not
-ablated: by the heuristic of about 20 tokens per parameter~\cite{hoffmann2022chinchilla}, $2.4\times10^{18}$
-pretraining FLOPs would suit about 140M parameters, so d12 (110M) is near that size, but we did not test others.
+\textbf{Trade-offs.} We left 8.42\% of \B{} unused. The 7,000-step branch scored lower on dev and 1,480 SFT
+steps exceeded \B. We did not vary model size. A rough heuristic of 20 tokens per parameter~\cite{hoffmann2022chinchilla}
+and $6N$ FLOPs per token suggests about 140M parameters for $2.4\times10^{18}$ pretraining FLOPs, compared
+with our 110M.
 
-\textbf{Decontamination.} The standard pipeline removed training documents sharing a 13-word n-gram (8 words for short
-items; whole text for very short ones) with a validation item: 24 FineMath documents and 5 MBPP and 1 TinyGSM SFT
-conversations; the RL problem pools drop 89 problems on the course's fixed exclusion list; \DataContaminated{}
-removals in total over the \DataSources{} sources of the lineage (Appendix~\ref{app:data}). n-gram matching cannot detect paraphrases: TinyGSM is
-synthetic GSM8K-style data, and the Python-math items are templated word problems, so part of the strength on these
-subsets may come from close templates rather than reasoning. Inside the suite, \OverlapConfirmItems{} confirmation
-items (\OverlapPythonMath{} Python-math, \OverlapMbpp{} MBPP) share an n-gram with a dev item, which makes the two
-splits slightly dependent; without these items the confirmation scores of the submitted and locked models are
-\FocusConfirmNoOverlap{} and \LockedConfirmNoOverlap. The hidden suite is decontaminated by the course and may differ.
+\textbf{Decontamination.} The course pipeline checks 13-word matches with validation items (8 words or the entire text for short items).
+It removed 24 FineMath documents and 6 SFT conversations (5 MBPP, 1 TinyGSM). The RL pools excluded 89 problems on the fixed list, giving \DataContaminated{}
+removals in total over the \DataSources{} sources of the lineage (Appendix~\ref{app:data}). This check can miss paraphrases.
+TinyGSM and Python math use similar word-problem templates, which may help explain the high Python-math score. \OverlapConfirmItems{} confirmation items
+(\OverlapPythonMath{} Python math, \OverlapMbpp{} MBPP) share an n-gram with dev. Excluding these gives
+\FocusConfirmNoOverlap{} for F1 and \LockedConfirmNoOverlap{} for the lock on the remaining items.
+Hidden overlap is unknown.
 
 \section{Limitations and conclusion}
 Most comparisons involve one run per setting. The item intervals omit training noise. The locked recipe's
-default-mode SD of \OrdSD{} points would imply an SD of about eight points for a difference between two
+default-mode sample SD of \OrdSD{} points would imply an SD of about eight points for a difference between two
 independent runs with that variance. Several comparisons share a base, and variance may differ by recipe.
-The SFT data contrast is large even on this scale. Early RL gained across \RLRoutes{} routes on one base
-and beat a compute-matched SFT control. The best pretraining length and the benefit of Focus remain uncertain.
+The no-chat versus 51\% chat contrast gave the largest paired gain. Early RL gained on \RLRoutes{} routes sharing one base.
+The 12M endpoint beat SFT764 at similar total training cost. Arithmetic, the most variable subset, added 6.50 points and the other tasks together lost 0.02.
+Arithmetic also accounted for 5.25 of the 6.10 points for 6,000 versus 3,000 pretraining steps.
+The best pretraining length and the benefit of Focus remain uncertain.
 
-We chose the seed and Focus variant on dev after the first lock, so their dev scores may be optimistic.
-We knew the locked model's public score at that point. We verified bitwise repeatability on one L40S per run
-with pre-built corpora and the earlier training entry point.
-% Update only after verifying the independent end-to-end run.
-The submitted runner adds setup and candidate evaluation. Its empty-directory test is pending.
-Repeatability on the grading A100 and with multiple GPUs remains untested. The most useful lesson for future
-experiments is to measure retraining noise before ranking single runs.
+We chose the seed and Focus adaptively. We rebuilt the fixed recipe twice from empty directories on single
+L40S GPUs. Shared storage reproduced F1 (\SharedPublic{}), including a stale CodeParrot read. The test
+required the observed buffering behaviour and matching input fingerprints. Node-local storage yielded
+\FreshPublic{} (\RebuildGap{} points), with a different record and 6.00 points lost on arithmetic.
+We cannot attribute the entire gap to this record (Appendix~\ref{app:rebuild}). Reproduction depends on
+the input stream. We have no A100 or multi-GPU replication.
 
 \section*{Ethical risks}
-Our main environmental risk was the electricity consumed by exploratory training. It affects people exposed
-to emissions from electricity generation and other users of shared computing resources~\cite{strubell2019energy}.
-The course FLOP cap applies only to the submitted model. Every additional run still consumes energy and
-occupies a GPU. We used checkpoint ledgers to quantify this cost and estimated two partially recorded runs.
-Through the four verification jobs, training used \ProjectFlops{} FLOPs. Exploration alone used
-\ExplorationFlops, about \ExplorationRatio{} times the cost of our submitted model or \ExplorationBudgets{}
-full budgets. We measured \VerifyGPUHours{} GPU-hours for $1.1\times10^{19}$ training FLOPs across four
-NVIDIA L40S jobs, including evaluation time. Extrapolating at that rate gives about \ProjectGPUHours{}
-GPU-hours for the project. At an assumed constant 350\,W per GPU, this corresponds to roughly
-\ProjectGPUkWh{} kWh, excluding the host and cooling. Actual power draw and the carbon intensity of the
-electricity were unmeasured.
+Training and evaluation consumed electricity and occupied shared GPUs, potentially delaying other students.
+Electricity generation can expose nearby communities to pollution and contributes to climate risk~\cite{strubell2019energy}.
+The course budget limits one submitted model. It leaves the number of experiments to each team.
+Including both fresh builds, we estimate that training used \ProjectFlops{} FLOPs.
+Exploration accounted for \ExplorationFlops{}, about \ExplorationRatio{} times the compute of the selected model.
+We also counted \ProjectGPUHours{} GPU-hours across \AllocationCount{} recorded single-GPU jobs, including
+evaluation, preparation and failures. One cancelled job occupied a GPU for almost 13 hours during data
+preparation alone. At a hypothetical constant GPU draw of 350~W the recorded allocations would use
+about \ProjectGPUkWh{} kWh. This scenario excludes host power and cooling. We did not measure utilisation,
+power draw or the carbon intensity of the electricity.
 
-The energy cost is certain. Its severity is modest for one project but grows when many teams repeat a
-search to find the highest of several noisy scores. We screened mixtures in short runs (23\% of \B) and
-reused parent checkpoints where possible. Once we measured retraining noise, we directed most of the
-remaining compute towards checking repeatability across seeds and replays. We also enabled deterministic
-training to reduce the need for repeated attempts to reproduce a result. By the time we discovered the
-variability, the initial search had already used nearly half the exploration compute. A small repeatability
-check earlier in the project could have reduced that cost.
+The resource use was certain. Emissions depend on the electricity supply. Simultaneous searches across a class increase demand
+and can make queue delays severe near a deadline.
+We screened mixtures with short runs, reused checkpoints across branches and tested deterministic settings
+to reduce repeated attempts. The early search had already consumed nearly half our exploration compute
+before we measured retraining variability. We would check data preparation on CPU before reserving a GPU,
+test repeatability earlier and budget separately for verification. These steps would reduce idle time
+and the risk of chasing small score differences that disappear on retraining.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}
@@ -290,33 +274,38 @@ the discrepancies, propose follow-up tests and compare checkpoint selection rule
 
 We also used both tools to write and review job scripts, the deterministic training runner and analysis
 code, and to check reported results against saved outputs. During revision, they helped us reorganise
-the argument, draft and revise passages and polish the English. We used only the course data catalogue.
+the argument, draft and revise passages and polish the English. Codex updated the manuscript and README
+after the final replay. We also asked Claude Opus 5.5 to check the claims against de-identified records.
+We used only course data. The Focus filter in \url{nanochat/sft_filters.py} applies explicit rules locally.
 Neither tool generated training examples or judged individual records for inclusion. The authors made the
 final model choice and take responsibility for the experiments, analysis and manuscript.
 
 \section{Exploration compute}\label{app:compute}
-We summed the training FLOPs of every run of the project from the checkpoint ledgers, counting shared prefixes
-once and resumed runs only for their added steps; two incompletely recorded runs (a failed replay and a partial RL
-run) are estimated from their step counts (itemised in \url{analysis/data/exploration_compute.csv}). The search up to the first lock used \ExploreSearch; replays of the locked recipe \ExploreLockedReplays{} (four
-default-mode replays, one failed default-mode replay stopped at pretraining step 4,500, and two deterministic
-replays); the post-lock exploration \ExplorePostLock{} (SFT variants, initialisation seeds, Focus, and the two
-deterministic replays of the submitted recipe; this group contains the submitted lineage of $2.75\times10^{18}$);
-diagnostics \ExploreDiagnostics. Total \ProjectFlops, of which exploration \ExplorationFlops.
+We used checkpoint ledgers and job logs through the shared-storage run (16 December 2026, 18:43 CET).
+We counted shared prefixes once and charged resumed runs for added steps. We used step counts for two incomplete
+runs (a failed replay and a partial RL run). The breakdown is in \url{analysis/data/exploration_compute.csv}. The initial search used \ExploreSearch{} FLOPs. Four ordinary replays, one interrupted replay and two strict
+replays of the locked recipe used \ExploreLockedReplays{}. Subsequent searches and two strict runs of the
+selected recipe cost \ExplorePostLock{}. The first of these two runs supplied the submitted checkpoint.
+Diagnostics cost \ExploreDiagnostics{}. Fresh builds added \ExploreRebuild{} in total.
+The node-local run ended at RL250 and the shared run at RL251.
+We sum elapsed time once per job or array task in \url{analysis/data/gpu_allocations.csv}. Idle time
+contributes to allocations but carries no training FLOPs. We subtract the selected lineage through RL step 200 once from the
+total of \ProjectFlops{} to obtain \ExplorationFlops{} for exploration.
 
 \section{Data sources of the submitted model}\label{app:data}
 \begin{table}[ht]
 \centering
-\caption{Sources in the lineage (pipeline manifests; the data card in the submission has the same sources).
-Dup.: exact duplicates removed; Cont.: removed by decontamination or the RL exclusion list.}
+\caption{Sources in the lineage from the pipeline manifests and data card.
+Dup. counts duplicates after whitespace normalisation. Cont. counts matches to validation items or the fixed RL exclusion list.}
 \footnotesize
 \setlength{\tabcolsep}{2.5pt}
 \begin{tabular}{llrrrl}
 \toprule
 Stage & Source & Train docs & Dup. & Cont. & Use\\
 \midrule
-PT & FineWeb (8 shards) & 8,344,449 & 16,565 & 0 & 20\% of tokens\\
-PT & FineMath (24 shards) & 2,510,296 & 0 & 24 & 48\% of tokens\\
-PT & CodeParrot (10 sh.) & 470,278 & 4,750 & 0 & 32\% of tokens\\
+PT & FineWeb (8 shards) & 8,344,449 & 16,565 & 0 & 20\% target\\
+PT & FineMath (24 shards) & 2,510,296 & 0 & 24 & 48\% target\\
+PT & CodeParrot (10 sh.) & 470,278 & 4,750 & 0 & 32\% target\\
 SFT & GSM8K & 7,100 & 0 & 0 & 27.8 epochs\\
 SFT & MBPP & 446 & 0 & 5 & 30 epochs\\
 SFT & Magicoder & 37,784 & 0 & 0 & 3.46 epochs\\
@@ -328,29 +317,33 @@ RL & TinyGSM & 50,000 & 17,197 & 55 & fixed\\
 \bottomrule
 \end{tabular}
 \end{table}
-The tokenizer is the fixed one, trained on its prescribed FineWeb source (4 shards). SFT mixture weights are source
+The fixed tokenizer uses four FineWeb shards. Pretraining percentages are token targets before packing. SFT mixture weights are source
 repetitions in the candidate pool. The Focus stage mixes the rule-selected GSM8K solutions (weight 13.7, a target of
-75\% of its training tokens) with full GSM8K, TinyGSM and Magicoder conversations (weights 0.19, 0.004 and 0.009;
-targets 5, 15 and 5\%). The selection rule only filters existing GSM8K conversations
-(\texttt{nanochat/sft\_filters.py}); $C_\mathrm{data}=0$.
+75\% of its training tokens) with full GSM8K, TinyGSM and Magicoder conversations (weights 0.19, 0.004 and 0.009 for targets of 5, 15 and 5\%). The filtered set overlaps the full GSM8K pool. Its weight increases exposure to short solutions.
+The rule only filters existing conversations
+(\texttt{nanochat/sft\_filters.py}), so $C_\mathrm{data}=0$.
 
 \section{Final hyperparameters}\label{app:hparams}
-Pretraining: batch 512 sequences of 1,024 tokens; Muon matrix learning rate 0.02, AdamW embedding 0.3, unembedding
-0.008, scalars 0.5; 40 warm-up steps, then a constant learning rate to step 4,500; resumed to 6,000 steps with a linear
-warm-down over the last 1,500 to 5\%; Muon weight decay 0.28 at the start, with a cosine schedule over a 7,000-step
-horizon; initialisation seed 44.
-SFT: fresh optimizer, 740 steps, batch 512, 0.8$\times$ the pretraining learning rates, decay to 0 over the second
-half. Focus: 32 steps, batch 128, 0.1$\times$, linear decay to 0. RL: fixed algorithm, 7.5M math and 4.5M code tokens
-(251 steps), checkpoint 200 selected. Every flag is in \texttt{runs/training\_recipe.json}.
+Pretraining uses batches of 512 sequences of 1,024 tokens. Base learning-rate arguments are 0.02 for Muon matrices,
+0.3 for embeddings, 0.008 for the output head and 0.5 for scalars. The optimizer scales these by parameter group.
+We warm up for 40 steps, hold the rate to step 4,500, then resume to 6,000 steps with a linear
+warm-down to a target of 5\% over 1,500 steps. Muon weight decay starts at 0.28 and follows a cosine
+schedule with a 7,000-step horizon. The initialisation seed is 44. Both SFT stages start with fresh optimizers.
+The first uses 740 steps, batch 512 and a learning-rate multiplier of 0.8 that decays towards zero in the
+second half. Focus uses 32 steps, batch 128 and a multiplier that decays linearly from 0.1 towards zero.
+The fixed RL stage ran for 251 steps with quotas of 7.5M math and 4.5M code tokens. We selected step 200.
+See \texttt{runs/training\_recipe.json} for the command arguments.
 
 \section{Ablation settings and selection}\label{app:controls}
 Table~\ref{tab:mixtures} lists target shares in the candidate pools. We changed the amount of chat by
 replacing TinyGSM at fixed GSM8K, MBPP and Magicoder shares. The M2 comparison also changed the amount of
-TinyGSM. The 764-step compute control reused the candidate pool of the 740-step model.
+TinyGSM. The 764-step
+control used the same candidate pool as the 740-step run. Their 24-step cost difference
+was $9.74\times10^{15}$ FLOPs, compared with $1.19\times10^{16}$ for RL after step 740.
 
 \begin{table}[ht]
 \centering
-\caption{SFT targets before packing, in percent. The first four rows use the earlier step-2,200 checkpoint.
+\caption{SFT targets before packing, in percent. The first four rows use the earlier 6,620-step base.
 The other rows share the 6,000-step PM-20 base. The last row exceeded the budget and was excluded from selection.}
 \label{tab:mixtures}
 \setlength{\tabcolsep}{3pt}
@@ -370,18 +363,30 @@ M2 & 7.85 & 0.89 & 66.26 & 0 & 25 & 0\\
 \end{tabular}
 \end{table}
 
+\textbf{Pretraining mixture screen.} We used bits per byte (BPB) at step 1,500. Dev scores after 170 SFT steps were available. PM-20 led PM-40 by 0.0584 BPB, outside the 0.01 tie margin favouring more web data.
+We would pass over PM-20 if its SmolTalk BPB exceeded PM-50's by more than 0.03 and its dev score failed to beat
+the runner-up's. The gap was 0.0136. The three extra mixtures were exploratory.
+
+\textbf{SFT screen.} The early base used 2,520 steps of web text, then 1,900 and 2,200 steps of a 50/30/20
+web/math/code mixture. The last checkpoint number is local to its stage. Only the top two of M1, M2 and M3 entered the tie-break.
+M2 led M3 by 0.22 dev points. For gaps below two points we preferred the runner-up if it weakly dominated in arithmetic
+accuracy and calculator use on arithmetic items, with at least one strict improvement. M3 had 14 correct and 71 items with calls,
+versus 9 and 0 for M2. This selected M3, without establishing a benefit of Magicoder.
+One exploratory RL route used a heuristic for short Magicoder examples. Omitting this route leaves a positive
+early gain on all seven others. The selected model used the unfiltered Magicoder training pool.
+
 \textbf{First selection.} We had already seen the dev scores of the 40M run at step 200 and the 12M
-endpoint when we amended the rule. Five endpoints challenged the former. A challenger needed a gain of
+endpoint when we amended the rule. Five endpoints challenged the former. A challenger needed a dev gain of
 at least one point. Among eligible models strictly less than one point below the best eligible score, we chose
 the lowest training cost, breaking ties by higher score and then name. This was an operational threshold.
 The resampling analysis holds the six models fixed.
 
 \textbf{Final selection.} We ranked seven checkpoints of the seed-44 Focus run by dev score, breaking ties by
-training cost and then name. We fixed step 200 before the two independent replays. Table~\ref{tab:focus}
+training cost and then name. We fixed step 200 before both prepared-data replays. Table~\ref{tab:focus}
 instead compares the complete RL schedules to keep their stopping criterion consistent.
 
 \section{Task-level changes with Focus}\label{app:focus}
-\begin{table}[hb]
+\begin{table}[!t]
 \centering
 \caption{Dev items correct at the standard and Focus RL endpoints. The last column gives a paired 95\%
 item-bootstrap interval for the change in counts. The comparison uses the same items within each row.}
@@ -408,6 +413,81 @@ There are 100 arithmetic, 73 GSM8K, 100 Python math and 45 MBPP dev items. Stand
 at RL steps 251 and 252 for seed 42, and 250 and 251 for seed 44. For this table, each paired difference is
 $-1$, 0 or $+1$. We convolved its empirical distribution once per item to compute the bootstrap percentiles
 exactly. These intervals condition on the two trained models in each comparison. The extra 32 steps change
-the data, training time and optimizer state together.
+the data, training time and optimizer state together. We did not run Focus on seed 43.
+
+\section{Two fresh builds of the selected recipe}\label{app:rebuild}
+\textbf{Setup.} We ran the same five training commands from empty data directories on Kuma, once on
+node-local storage (\texttt{/tmp}, job 5339598) and once on shared storage (\texttt{/scratch}, job 5346555).
+Each used one L40S, Python 3.10.22, PyTorch 2.9.1, CUDA 12.8 and deterministic training. The nodes differed. The local run predated
+the author field update. The shared run used the released runner and recipe. Outside that runner, a probe
+required a read of previous-shard bytes in a temporary test file. A monitor would have stopped the shared
+run on any unexpected input fingerprint. These external checks left the data and runner unchanged. They conditioned the test on storage behaviour.
+
+\textbf{Inputs.} The local build matched F1 on the tokenizer and ten of eleven training sources.
+Only CodeParrot differed. Both builds had 470,278 training and 2,000 validation documents. At zero-based
+training row 286,195 the length including the beginning-of-sequence token was 3,077 tokens on shared storage
+and 2,818 locally. The CodeParrot fingerprint began with \texttt{00fd9e700dc9} in F1, F2 and the shared
+build, and \texttt{e67c4bd81119} locally.
+
+\textbf{Mechanism.} The fixed course pipeline reuses a temporary file across shards. The writer truncates
+it while a buffered reader can retain previous bytes. Replaying the offsets with a 4~MiB buffer returned
+5,151 bytes from the sixth CodeParrot shard in place of text from the seventh. A 4~KiB buffer returned
+the current bytes. A separate probe reproduced these outcomes on shared and local storage on one node.
+The original buffer sizes are unknown. Reconstructing the differing row in a separate diagnostic
+stream recovered the historical Parquet file exactly. The old fragment had zero matches against the 638
+public items under the course n-gram check. This test cannot assess hidden items or semantic overlap.
+
+\newpage
+\begin{table}[t]
+\centering
+\caption{All saved SFT and RL candidates in the two fresh runs. Dev and confirmation are slices of each
+638-item evaluation. Bold marks the preselected checkpoint. Dashes denote a step the local run never reached.}
+\label{tab:fresh}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+& \multicolumn{3}{c}{Node-local storage} & \multicolumn{3}{c}{Shared storage}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Checkpoint & Dev & Conf. & Public & Dev & Conf. & Public\\
+\midrule
+SFT740 & 28.75 & 29.14 & 28.95 & 35.02 & 33.92 & 34.47\\
+Focus16 & 26.50 & 30.75 & 28.64 & 37.35 & 34.15 & 35.74\\
+Focus32 & 27.36 & 30.42 & 28.89 & 32.68 & 35.54 & 34.10\\
+RL50 & 29.17 & 29.08 & 29.13 & 35.30 & 35.54 & 35.42\\
+RL100 & 30.15 & 28.87 & 29.51 & 35.53 & 35.62 & 35.58\\
+RL150 & 30.99 & 28.20 & 29.59 & 36.13 & 38.12 & 37.13\\
+\textbf{RL200} & \textbf{29.53} & \textbf{27.90} & \textbf{28.72} & \textbf{36.31} & \textbf{36.14} & \textbf{36.23}\\
+RL250 & 29.30 & 27.99 & 28.65 & 36.31 & 35.55 & 35.94\\
+RL251 & -- & -- & -- & 36.31 & 35.55 & 35.94\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Shared build.} All 12 input fingerprints matched. Eleven came from the F1
+training manifest and one from the four-shard FineWeb tokenizer source recorded in the local build.
+Both tokenizer files matched F1. The shared run rebuilt the same 5,151-byte fragment and matched the
+recorded digests of all 11 F1 and F2 checkpoints. The RL200 weights matched the release byte for byte. The full 638-item output file also matched F1 and F2 exactly.
+Eight of ten package files were identical. The two remaining files differed only in source build times,
+stage identifiers and finish times. The job took 11~h 08~min, including preparation and evaluation.
+
+\textbf{Local build.} The initial token embedding and 6,000 logged pretraining learning-rate multipliers
+matched the prepared run. Printed losses first differed at zero-based update 3,462. At RL200 the local
+model lost \RebuildLost{} previously correct answers and gained \RebuildGained{}. Correct arithmetic
+answers fell from 96 to 48, contributing $25(48-96)/200=-6.00$ points. GSM8K contributed $-1.36$,
+Python math $-1.25$ and MBPP $+1.10$. The arithmetic drop does not identify the cause of the divergence.
+
+\textbf{Selection and coverage.} We screened Focus32 and six RL checkpoints on dev.
+Applying that rule to the same seven steps in the shared run still selects RL200. Only one dev verdict
+differed between the original screen and these slices, at RL100. The diagnostic ranking of all nine
+checkpoints adds SFT740 and Focus16. Focus16 leads on dev (37.35), and RL150 has the highest public
+score (37.13). In the local run RL150 leads on dev (30.99). Neither replay changed the packaged step.
+Table~\ref{tab:fresh} reports every replay candidate. Only RL200 and RL251 among the original
+seven have full-suite records outside these replays.
+
+\textbf{Evaluation conditions.} Supplementary CPU evaluations at batch size 16 scored \CpuEarly{} for
+RL200 and \CpuEnd{} for RL251. For RL200, 23 verdicts differed from the L40S evaluation at batch size 256.
+Both device and batch size changed. See \url{analysis/out/rebuilds.csv} and
+\url{analysis/data/replay_checks.json}.
 
 \end{document}

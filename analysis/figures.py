@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt
 
 from analysis.common import BUDGET, DATA, ROOT, load_outputs, score
 
-# Categorical slots validated for colour-vision deficiency (all pairs); identity is also carried by marker shape.
+# Marker shape also distinguishes series in monochrome.
 BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"
 INK, MUTED, GRID = "#191919", "#666666", "#d9d9d9"
 COLUMN_WIDTH = 3.45  # inches, one IEEE column
@@ -27,7 +27,7 @@ FIGURES = ROOT / "report" / "figures"
 
 
 def landscape() -> None:
-    """Fig. 1: every dev-split evaluation of the project against the training FLOPs of its lineage."""
+    """Fig. 1: dev-split evaluations through Verify36, excluding the repeated lock evaluation, against the training FLOPs of its lineage."""
     rows = [r for r in csv.DictReader(open(DATA / "scores.csv", encoding="utf-8"))
             if r["suite"] == "dev" and r["phase"] != "recheck"]  # recheck = the locked checkpoint evaluated again
     fig, ax = plt.subplots(figsize=(COLUMN_WIDTH, 2.15))
@@ -70,15 +70,18 @@ def contrasts() -> None:
                 transform=ax.get_yaxis_transform(), clip_on=False)
     ax.axvline(0, color=MUTED, linewidth=0.8)
     ax.set_yticks(range(len(rows)))
-    ax.set_yticklabels([r["label"] for r in reversed(rows)])
+    labels = {"Format": "M3 vs chat51", "Mixture": "PM-20 vs PM-100", "Length": "PT 6000 vs 3000",
+              "RLvsSFT": "RL 12M vs SFT", "FocusSeedFortyTwo": "Focus vs std. (42)",
+              "FocusSeedFortyFour": "Focus vs std. (44)", "FinalVsLocked": "Submitted vs locked"}
+    ax.set_yticklabels([labels[r["key"]] for r in reversed(rows)], fontsize=7, color=INK)
     ax.set_xlim(-8, 15)
     ax.set_ylim(-0.6, len(rows) - 0.4)
-    ax.set_xlabel("Score difference (points, 95% interval)")
+    ax.set_xlabel("Score difference (points)")
     ax.grid(axis="y", visible=False)
     handles = [plt.Line2D([], [], color=c, marker=m, linewidth=1.6, markersize=4, label=l) for c, m, l in style.values()]
     # above the axes, where no interval can run into it
-    ax.legend(handles=handles, loc="lower left", bbox_to_anchor=(0.0, 1.0), ncol=2, frameon=False, handlelength=1.6,
-              borderaxespad=0.1, columnspacing=1.2, fontsize=6)
+    ax.legend(handles=handles, loc="lower left", bbox_to_anchor=(0.0, 1.0), ncol=2, frameon=False, handlelength=1.2,
+              borderaxespad=0.1, columnspacing=1.2, fontsize=6.5)
     fig.tight_layout(pad=0.3)
     fig.savefig(FIGURES / "contrasts.pdf")
     plt.close(fig)
@@ -88,13 +91,15 @@ def reproducibility() -> None:
     """Fig. 3: (a) public scores of retrainings; (b) dev score by initialisation seed, with and without Focus SFT."""
     pub = lambda name: score(load_outputs(f"public/{name}"))[0]
     dev = lambda name: score(load_outputs(f"dev/{name}"))[0]
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(COLUMN_WIDTH, 1.55), gridspec_kw={"width_ratios": [1.45, 1]})
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(COLUMN_WIDTH, 1.85), gridspec_kw={"width_ratios": [1.45, 1]})
     groups = [
         ("earlier recipe,\nselected run", [pub("locked_5284644")], BLUE, "*"),
         ("earlier recipe,\nordinary retrain", [pub(n) for n in ("ordinary_A_5322009", "ordinary_B_5332513",
                                                                 "ordinary_C_5332514")], BLUE, "o"),
         ("earlier recipe,\nstrict, seed 42 (2x)", [pub("strict_seed42_a"), pub("strict_seed42_b")], AQUA, "D"),
-        ("submitted recipe,\nstrict, seed 44 (2x)", [pub("focus_rl200"), pub("focus_rl200_replay")], ORANGE, "s"),
+        ("seed 44, prepared\nF1 and F2", [pub("focus_rl200"), pub("focus_rl200_replay")], ORANGE, "s"),
+        ("seed 44, fresh\nshared", [score(load_outputs("shared_candidates/rl-seed_focus_rl-200"))[0]], ORANGE, "s"),
+        ("seed 44, fresh\nnode-local", [score(load_outputs("rebuild_candidates/rl-seed_focus_rl-200"))[0]], ORANGE, "s"),
     ]
     for k, (label, values, color, marker) in enumerate(reversed(groups)):
         ax1.scatter(values, [k] * len(values), color=color, marker=marker, s=20 if marker != "*" else 40,

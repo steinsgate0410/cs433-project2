@@ -1,8 +1,8 @@
-"""Recompute every number of the report from the saved evaluation outputs and training records in analysis/data.
+"""Recompute the main statistics and table entries from the saved evaluation outputs and training records in analysis/data.
 
     python -m analysis.report_numbers        # prints the tables, writes report/results.tex and analysis/out/*.csv
 
-The report reads its numbers from report/results.tex (LaTeX macros), so the PDF cannot drift from this script.
+The report imports the generated values as LaTeX macros. Individual observations are documented separately.
 """
 
 import ast
@@ -13,6 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
+from analysis.candidates import load_folder
 from analysis.common import (BOOTSTRAP_DRAWS, BOOTSTRAP_SEED, BUDGET, DATA, ROOT, SUBSETS, dev_ids, load_outputs,
                              paired_bootstrap, score, suite_items)
 
@@ -51,6 +52,9 @@ def section_scores(dev: set) -> dict:
         "Focus": "public/focus_rl200", "FocusReplay": "public/focus_rl200_replay", "Locked": "public/locked_5284644",
         "Baseline": "public/baseline", "OrdA": "public/ordinary_A_5322009", "OrdB": "public/ordinary_B_5332513",
         "OrdC": "public/ordinary_C_5332514", "Early": "public/early_replay_5287110",
+        "Shared": "shared_candidates/rl-seed_focus_rl-200",
+        "Fresh": "rebuild_candidates/rl-seed_focus_rl-200",
+        "CpuEarly": "public/cpu_rl200", "CpuEnd": "public/cpu_rl251",
         "StrictA": "public/strict_seed42_a", "StrictB": "public/strict_seed42_b",
     }
     loaded = {key: load_outputs(path) for key, path in runs.items()}
@@ -63,11 +67,17 @@ def section_scores(dev: set) -> dict:
             row[split.lower()] = round(value, 4)
             for subset in SUBSETS:
                 row[f"{split.lower()}_{subset}"] = f"{counts[subset][0]}/{counts[subset][1]}"
-            if key in ("Focus", "Locked", "Baseline"):
+            if key in ("Focus", "Locked", "Baseline", "Fresh", "Shared"):
                 macro(f"{key}{split}", pts(value))
                 for subset, (c, _) in counts.items():
                     macro(f"{key}{split}{SUBSET_MACRO[subset]}", c)
         rows.append(row)
+    for key in ("CpuEarly", "CpuEnd"):
+        macro(key, pts(score(loaded[key])[0]))
+    focus, fresh = loaded["Focus"], loaded["Fresh"]
+    macro("RebuildGap", signed(score(fresh)[0] - score(focus)[0]))
+    macro("RebuildLost", sum(item["correct"] and not fresh[i]["correct"] for i, item in focus.items()))
+    macro("RebuildGained", sum(not item["correct"] and fresh[i]["correct"] for i, item in focus.items()))
     write_csv("scores.csv", rows)
     print("\nScores (points; subsets as correct/n)")
     for row in rows:
@@ -76,8 +86,39 @@ def section_scores(dev: set) -> dict:
     return loaded
 
 
+def section_rebuilds(dev: set[str]) -> None:
+    """Compare the original dev screen with both full-suite reruns, keeping eligibility fixed."""
+    screen = {row["model"]: row["records"] for row in load_folder(DATA / "focus_candidates")}
+    subsets = {item["id"]: item["subset"] for item in suite_items()}
+    rows = []
+    for run, folder in (("node-local", "rebuild_candidates"), ("shared", "shared_candidates")):
+        candidates = load_folder(DATA / folder)
+        for candidate in candidates:
+            model = candidate["model"]
+            records = candidate["records"]
+            if records.keys() != subsets.keys() or any(
+                r["subset"] != subsets[i] or not isinstance(r["correct"], bool) for i, r in records.items()
+            ):
+                raise ValueError(f"Unexpected public records for {run} {model}")
+            original = screen.get(model) if run == "shared" else None
+            changes = ""
+            if original is not None:
+                if original.keys() != dev:
+                    raise ValueError(f"Unexpected dev split for {model}")
+                changes = sum(records[i]["correct"] != original[i]["correct"] for i in dev)
+            rows.append({"run": run, "model": model, "train_flops": candidate["flops"],
+                         "dev": score(records, dev)[0], "confirm": score(records, records.keys() - dev)[0],
+                         "public": score(records)[0], "changed_dev_verdicts_vs_screen": changes})
+    write_csv("rebuilds.csv", rows)
+    eligible = [row for row in rows if row["run"] == "shared" and row["model"] in screen]
+    if {row["model"] for row in eligible} != screen.keys():
+        raise ValueError("Shared replay is missing a checkpoint from the original screen")
+    best = min(eligible, key=lambda row: (-row["dev"], row["train_flops"], row["model"]))
+    print("Shared replay, restricted to the original seven checkpoints:", best["model"])
+
+
 def section_reproducibility(loaded: dict) -> None:
-    same_focus = loaded["Focus"] == loaded["FocusReplay"]
+    same_focus = loaded["Focus"] == loaded["FocusReplay"] == loaded["Shared"]
     same_strict = loaded["StrictA"] == loaded["StrictB"]
     assert same_focus and same_strict, "the strict replays were expected to give identical records"
     ordinary = [score(loaded[k])[0] for k in ("OrdA", "OrdB", "OrdC")]
@@ -86,7 +127,11 @@ def section_reproducibility(loaded: dict) -> None:
     macro("OrdC", pts(ordinary[2]))
     macro("OrdMean", pts(statistics.mean(ordinary)))
     macro("OrdSD", pts(statistics.stdev(ordinary)))
-    macro("EarlyReplay", pts(score(loaded["Early"])[0]))
+    early = score(loaded["Early"])[0]
+    macro("EarlyReplay", pts(early))
+    with_early = ordinary + [early]
+    macro("WithEarlyMean", pts(statistics.mean(with_early)))
+    macro("WithEarlySD", pts(statistics.stdev(with_early)))
     macro("StrictSeedFortyTwo", pts(score(loaded["StrictA"])[0]))
     a, b = loaded["OrdA"], loaded["OrdB"]
     arith_a = score(a)[1]["arithmetic"][0]
@@ -110,7 +155,7 @@ def section_contrasts(loaded: dict, dev: set, suite_ids: list[str]) -> list[dict
         assert set(records) == dev, name
     specs = [
         # key, label in the figure, left, right, item ids, evidence class
-        ("Format", "SFT format: M3 vs chat51", confirm["M3"], confirm["chat51"], None, "confirm"),
+        ("Format", "SFT mix: M3 vs chat51", confirm["M3"], confirm["chat51"], None, "confirm"),
         ("Mixture", "PT mixture: PM-20 vs PM-100", confirm["PM-20"], confirm["PM-100"], None, "confirm"),
         ("Length", "PT length: 6000 vs 3000 steps", confirm["E2-6000"], confirm["E2-3000"], None, "confirm"),
         ("RLvsSFT", "RL (12M tokens) vs SFT parent", confirm["A740-12M"], confirm["A740-SFT"], None, "confirm"),
@@ -262,11 +307,13 @@ def section_selection_sensitivity(subsets: list[str], table: dict) -> None:
     flops = np.array([table[("selection", n)]["flops"] for n in names])
     # The same 12 December amendment applies to the observed data and all paired resamples.
     def select(values):
-        eligible = [k for k in range(1, len(names)) if values[k] >= values[0] + 1.0]
+        # Preserve the historical lock rule for scores exactly one point apart.
+        tolerance = 1e-10
+        eligible = [k for k in range(1, len(names)) if values[k] >= values[0] + 1.0 - tolerance]
         if not eligible:
             return 0
         best = max(values[k] for k in eligible)
-        near = [k for k in eligible if values[k] > best - 1.0]
+        near = [k for k in eligible if best - values[k] < 1.0 - tolerance]
         return min(near, key=lambda k: (flops[k], -values[k], names[k]))
 
     chosen = np.array([select(values) for values in scores.T])
@@ -289,7 +336,10 @@ def section_dev_confirm_agreement(dev: set) -> None:
         pairs.append((float(devrows[0]["macro_100"]), float(row["macro_100"])))
     d, c = np.array(pairs).T
     pearson = float(np.corrcoef(d, c)[0, 1])
-    rank = lambda x: np.argsort(np.argsort(x))
+    def rank(values):
+        # Use midranks so tied scores receive the same rank.
+        _, ranks, counts = np.unique(values, return_inverse=True, return_counts=True)
+        return (np.cumsum(counts) - (counts - 1) / 2)[ranks]
     spearman = float(np.corrcoef(rank(d), rank(c))[0, 1])
     macro("DevConfirmN", len(pairs))
     macro("DevConfirmPearson", f"{pearson:.2f}")
@@ -329,30 +379,27 @@ def section_exploration() -> None:
     rows = list(csv.DictReader(open(DATA / "exploration_compute.csv", encoding="utf-8")))
     total = sum(float(r["training_flops"]) for r in rows)
     submitted = json.loads((DATA / "focus_rl200_meta.json").read_text())["compute_ledger"]["train_flops"]
-    exploration = total - submitted  # the submitted lineage is part of the Seed35 block
+    exploration = total - submitted  # the package comes from the first strict Verify36 replay
     sci = lambda x: f"{x / 10 ** int(np.floor(np.log10(x))):.2f}\\times10^{{{int(np.floor(np.log10(x)))}}}"
     macro("ProjectFlops", f"${sci(total)}$")
     macro("ExplorationFlops", f"${sci(exploration)}$")
     macro("ExplorationRatio", f"{exploration / submitted:.0f}")
     macro("ExplorationBudgets", f"{exploration / BUDGET:.0f}")
     names = {"search": "ExploreSearch", "locked_replays": "ExploreLockedReplays", "post_lock": "ExplorePostLock",
-             "diagnostics": "ExploreDiagnostics"}
+             "diagnostics": "ExploreDiagnostics", "rebuild": "ExploreRebuild"}
     for group, name in names.items():
         macro(name, f"${sci(sum(float(r['training_flops']) for r in rows if r['group'] == group))}$")
     if {r["group"] for r in rows} != set(names):
         raise ValueError("Unknown group in exploration_compute.csv")
-    # Energy estimate for the ethics section: wall-clock GPU-hours of the four Verify36 jobs (one NVIDIA L40S each,
-    # evaluation included) per training FLOP of those jobs, scaled to the whole project; board power assumed 350 W
-    jobs = list(csv.DictReader(open(DATA / "verify36_jobs.csv", encoding="utf-8")))
-    measured_hours = sum(int(h) + int(m) / 60 + int(sec) / 3600
-                         for h, m, sec in (job["elapsed"].split(":") for job in jobs))
-    verify_flops = sum(float(r["training_flops"]) for r in rows if r["block"].startswith("Verify36"))
-    gpu_hours = total * measured_hours / verify_flops
-    macro("VerifyGPUHours", f"{measured_hours:.1f}")
-    macro("ProjectGPUHours", f"{gpu_hours:.0f}")
+    # One GPU per job. Elapsed time includes evaluation, idle time and failed runs.
+    with (DATA / "gpu_allocations.csv").open(encoding="utf-8") as file:
+        jobs = list(csv.DictReader(file))
+    gpu_hours = sum(int(job["seconds"]) for job in jobs) / 3600
+    macro("AllocationCount", len(jobs))
+    macro("ProjectGPUHours", f"{gpu_hours:.1f}")
     macro("ProjectGPUkWh", f"{gpu_hours * 0.35:.0f}")
     print(f"\nProject training compute {total:.4e} FLOPs, exploration {exploration:.4e} "
-          f"({exploration / submitted:.1f}x the submitted lineage); about {gpu_hours:.0f} L40S GPU-hours")
+          f"({exploration / submitted:.1f}x the submitted lineage); {gpu_hours:.1f} recorded GPU-hours")
 
 
 def section_data() -> None:
@@ -472,6 +519,7 @@ def main() -> None:
     dev = dev_ids()
     assert len(dev) == 318 and len(suite_ids) == 638
     loaded = section_scores(dev)
+    section_rebuilds(dev)
     section_reproducibility(loaded)
     section_contrasts(loaded, dev, suite_ids)
     subsets, table = load_dev_table()

@@ -1,0 +1,4 @@
+arm,dev_score_318,arithmetic_correct_100,arithmetic_with_calculator_100,record
+M1,24.97070015,15,82,experiment_results/next1212/kuma/results/sft-5259704/M1.raw.jsonl
+M2,26.44178082,9,0,experiment_results/next1212/kuma/results/sft-5259705/M2.raw.jsonl
+M3,26.22070015,14,71,experiment_results/next1212/kuma/results/sft-5259698/M3.raw.jsonl

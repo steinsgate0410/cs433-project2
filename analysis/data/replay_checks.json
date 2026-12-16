@@ -1,0 +1,319 @@
+{
+  "description": "Prepared-corpus replays compared with two fresh runs. The fields labelled fresh refer to node-local job 5339598. shared_rebuild records job 5346555. The initial digest covers the token embedding only.",
+  "prepared_jobs": [
+    "5332511",
+    "5332512"
+  ],
+  "checkpoints_sha256_both": {
+    "base_checkpoints/np12_base_6000_5260102/model_004500.pt": "3978e8443bf79d096c5f500f3f3415519e6c30a2671738d42ef41fe7317b7826",
+    "base_checkpoints/np12_base_6000_5260102/model_006000.pt": "4620047df15cab22b699f5c6a4397408d9040a900b0cef89f1756a40c9751297",
+    "chatrl_checkpoints/seed_focus_rl/model_000050.pt": "12c66df52ef5c3177997adb368f8eacd85180e73b845b5fc64fc69f62d2427ed",
+    "chatrl_checkpoints/seed_focus_rl/model_000100.pt": "e903a3ac6a0e256cce2ff6158caee3744a7d18de9f703a9c7a2e84bc641987e4",
+    "chatrl_checkpoints/seed_focus_rl/model_000150.pt": "f51a888fad43d18fb50ddd48fa4787c7cecd3706b1056cfae98263b5e1cdfac5",
+    "chatrl_checkpoints/seed_focus_rl/model_000200.pt": "6ba9070b1270decec199d5c26e6f25e4dd391abe5b560d4bd03b304256d4b239",
+    "chatrl_checkpoints/seed_focus_rl/model_000250.pt": "5252b764fa393745e9af77739ceb20da21b9fd83f2d781148290652eaef76613",
+    "chatrl_checkpoints/seed_focus_rl/model_000251.pt": "469da0cd5466ade1c3d8b9073846361483d44422b53a0b7949ec7104ca6d9eab",
+    "chatsft_checkpoints/np12_b1-length_740_5272869/model_000740.pt": "ee83a4b906296f0816ea9f761595335d891c08e130b6c92d10128d4a1626e616",
+    "chatsft_checkpoints/t35_focus/model_000016.pt": "09adddd28312483f7cec9bd7f91ba5706a09874de9d5366fea5280ab65b7011c",
+    "chatsft_checkpoints/t35_focus/model_000032.pt": "4f932e223b711f787662e90e47a139e64068bfd3eb598c527319433b787095ef"
+  },
+  "public_output_sha256_both": "7cd7de5ac065fbec50e99a220116e0e4eb8ca185b979c92d72de8355400dfdc7",
+  "fresh_job": "5339598",
+  "same_pretrain_commands": true,
+  "source_summaries": 12,
+  "different_prefixes": [
+    [
+      [
+        "codeparrot10",
+        "00fd9e700dc9"
+      ],
+      [
+        "codeparrot10",
+        "e67c4bd81119"
+      ]
+    ]
+  ],
+  "codeparrot_counts_both": {
+    "raw": 477028,
+    "empty": 0,
+    "filtered": 0,
+    "duplicates": 4750,
+    "contaminated": 0,
+    "train": 470278,
+    "val": 2000
+  },
+  "first_different_printed_training_loss": {
+    "index": 3462,
+    "prepared": "2.077270",
+    "fresh": "2.077344"
+  },
+  "neighboring_steps": [
+    {
+      "index": 3460,
+      "prepared": "1.943865",
+      "fresh": "1.943865",
+      "lr_multiplier": "1.00"
+    },
+    {
+      "index": 3461,
+      "prepared": "2.106268",
+      "fresh": "2.106268",
+      "lr_multiplier": "1.00"
+    },
+    {
+      "index": 3462,
+      "prepared": "2.077270",
+      "fresh": "2.077344",
+      "lr_multiplier": "1.00"
+    },
+    {
+      "index": 3463,
+      "prepared": "2.022803",
+      "fresh": "2.022831",
+      "lr_multiplier": "1.00"
+    },
+    {
+      "index": 3464,
+      "prepared": "2.185970",
+      "fresh": "2.185752",
+      "lr_multiplier": "1.00"
+    }
+  ],
+  "training_comparison": {
+    "identical_commands": 5,
+    "matched_lr_multipliers": 6000,
+    "bpb_old_new": {
+      "3250": [
+        0.939709,
+        0.939709
+      ],
+      "3500": [
+        0.935529,
+        0.936091
+      ],
+      "4500": [
+        0.915449,
+        0.915501
+      ],
+      "6000": [
+        0.832212,
+        0.832296
+      ],
+      "740": [
+        0.3239,
+        0.3245
+      ],
+      "32": [
+        0.2705,
+        0.2713
+      ]
+    },
+    "public_rl200": {
+      "n": 638,
+      "scores": {
+        "old": 36.23148874934589,
+        "new": 28.719845630559917
+      },
+      "delta": -7.511643118785976,
+      "subsets": {
+        "arithmetic": {
+          "n": 200,
+          "old": 96,
+          "new": 48,
+          "lost": 70,
+          "gained": 22
+        },
+        "gsm8k_easy": {
+          "n": 147,
+          "old": 34,
+          "new": 26,
+          "lost": 18,
+          "gained": 10
+        },
+        "python_math": {
+          "n": 200,
+          "old": 141,
+          "new": 131,
+          "lost": 29,
+          "gained": 19
+        },
+        "mbpp_easy": {
+          "n": 91,
+          "old": 3,
+          "new": 7,
+          "lost": 1,
+          "gained": 5
+        }
+      }
+    }
+  },
+  "reader_probe": {
+    "zero_based_train_row": 286195,
+    "previous_last_read_offset": 42561542,
+    "first_read_offset": 45581377,
+    "read_length": 5151,
+    "results_by_reader_buffer_bytes": {
+      "4096": "current",
+      "8192": "current",
+      "65536": "current",
+      "131072": "current",
+      "1048576": "current",
+      "2097152": "current",
+      "4194304": "previous",
+      "8388608": "previous"
+    },
+    "column_order": [
+      "current_cold",
+      "previous_prepared"
+    ],
+    "document_sha256": [
+      "ca835b45b6985a25cfebdc750849eda30f0739590278d06f61657baa078e9d4b",
+      "717c9498ab478b41a9dc69461434208aa28e4327310cf7859af8f6010f67a3f1"
+    ],
+    "tokens_with_BOS": [
+      2818,
+      3077
+    ],
+    "different_token_indices_first_1025": 911,
+    "content_sha256": {
+      "val/part_00000.parquet": [
+        "bbe709a05eedadf822e0ced7c6eb5536003fc0bc0f47462cdaf5c635feafe22b",
+        "bbe709a05eedadf822e0ced7c6eb5536003fc0bc0f47462cdaf5c635feafe22b"
+      ],
+      "train/part_00000.parquet": [
+        "8f4374d3982133dd363a050d3800cba4fff36e02035efb0bc0d46bb675674d5b",
+        "8f4374d3982133dd363a050d3800cba4fff36e02035efb0bc0d46bb675674d5b"
+      ],
+      "train/part_00001.parquet": [
+        "539f9822a3468d09b8740f364f037147f8fe0470bd462e8242238caaaa2797d2",
+        "d222c9655b808a977a6b128c98ced68001f8fdfa48e62c81d5f0c1376af931fd"
+      ],
+      "train/part_00002.parquet": [
+        "a2572a6d0a5c95808c3f0c0f12cca7707202040a17f56de92e5fe42cecfa4242",
+        "a2572a6d0a5c95808c3f0c0f12cca7707202040a17f56de92e5fe42cecfa4242"
+      ]
+    },
+    "all_outputs_match_both_archives": true
+  },
+  "historical_fragment_public_scan": {
+    "source_etag_sha256": "946398ef85c0b6cb670533f8a578a26cad2ffddfd35c178867187c4f98ae9086",
+    "source_shard_zero_based": 5,
+    "source_raw_concat_offset": 45992332,
+    "first_raw_row": 4550,
+    "last_raw_row": 4550,
+    "record_sha256": "717c9498ab478b41a9dc69461434208aa28e4327310cf7859af8f6010f67a3f1",
+    "bytes": 5151,
+    "public_count": 638,
+    "hits": 0,
+    "ngram": 13,
+    "ngram_short": 8,
+    "source_row_group": 6,
+    "source_row_within_group": 615,
+    "within_original_document_byte_offset": 2220,
+    "original_document_bytes": 33317,
+    "check_scope": "The exact historical 5151-byte payload only. Official n-gram check on the released validation questions. No hidden-suite access.",
+    "source_access": "Range-read the sixth public CodeParrot shard. Verified record SHA-256 against the stored historical row and checked the linked ETag against the earlier complete download."
+  },
+  "filesystem_probe": {
+    "scratch": {
+      "block": 4194304,
+      "raw_block": 4194304,
+      "previous_bytes": 5151,
+      "current_bytes": 0,
+      "result": "previous",
+      "python": "3.10.22"
+    },
+    "historical_row": {
+      "row_group": 84,
+      "within_group": 179,
+      "length": 5151,
+      "sha256": "717c9498ab478b41a9dc69461434208aa28e4327310cf7859af8f6010f67a3f1"
+    },
+    "local": {
+      "block": 4096,
+      "raw_block": 4096,
+      "previous_bytes": 0,
+      "current_bytes": 5151,
+      "result": "current",
+      "python": "3.10.22"
+    }
+  },
+  "parquet_comparison": {
+    "original_receipt": "01f284ed74106ab41f34c55deb3ccece4e426c248c907af261195db7a4108dd4",
+    "historical_parquet_sha256": {
+      "train/part_00000.parquet": "ce44af4d67ca40020db24b65d8f9d03ceba61c8ff5e5f381ad42d61bc054713f",
+      "train/part_00001.parquet": "7eb87f485f42f2d7af74fa92a78555638da598054793f4c6bd4bfd85e4c59043",
+      "train/part_00002.parquet": "569de142ae0312d4cf131899d65e65e27028d912615727263ccdaf352fe4f36d",
+      "val/part_00000.parquet": "921c97f792ba615ce1c9811b25f04f5a9144dceec2726d43d88b948973874bc9"
+    },
+    "ordinary_official_local_sha256": {
+      "train/part_00000.parquet": "ce44af4d67ca40020db24b65d8f9d03ceba61c8ff5e5f381ad42d61bc054713f",
+      "train/part_00001.parquet": "9dd8b7e3adbf018914f2e5b362737cb782496699e1ea787b3bd1c845bfb49511",
+      "train/part_00002.parquet": "569de142ae0312d4cf131899d65e65e27028d912615727263ccdaf352fe4f36d",
+      "val/part_00000.parquet": "921c97f792ba615ce1c9811b25f04f5a9144dceec2726d43d88b948973874bc9"
+    },
+    "official_manifest_equal_except_build_time": true,
+    "archive_file": "train/part_00001.parquet",
+    "group": 84,
+    "within": 179,
+    "large_buffer_forensic_size": 734259892,
+    "large_buffer_forensic_sha256": "7eb87f485f42f2d7af74fa92a78555638da598054793f4c6bd4bfd85e4c59043",
+    "matched_historical_binary": true,
+    "note": "Only an anonymous temporary stream was used to check this hypothesis. No experimental dataset was edited."
+  },
+  "shared_rebuild": {
+    "environment": {
+      "job": "5346555",
+      "initial_contents": [],
+      "gpu": "NVIDIA L40S",
+      "nproc": 1,
+      "torch": "2.9.1+cu128",
+      "cuda": "12.8",
+      "python": "3.10.22 (main, Oct  9 2026, 15:21:30) [Clang 22.1.3 ]"
+    },
+    "storage": "/scratch",
+    "elapsed": "11:07:38",
+    "state": "COMPLETED",
+    "exit": "0:0",
+    "design": "Outside the course runner, a storage probe required the previous-shard behaviour and a monitor would stop the job on any input fingerprint difference. Neither modified the data.",
+    "references": "Eleven checkpoint lineage sources from F1 plus the four-shard tokenizer source from the node-local build. The tokenizer files were also compared to F1.",
+    "input_fingerprints": {
+      "data/fineweb/manifest.json": "3ffcc40e161ce26cbef6b1763f875fc4f33e110477c2b31a6499bd20cfb19c98",
+      "data/fineweb8/manifest.json": "e7901abc0de73ce0cb9e727cea9086aa39a8470f700911fea54f57b3153b43b1",
+      "data/finemath24/manifest.json": "cf7ec96cf2c741ecb1570f1794167da215d0c0d67dfa4356a75d6bfa53c54753",
+      "data/codeparrot10/manifest.json": "00fd9e700dc9febca5f55e59443b9e0109060ecc443e847066887c8254e02372",
+      "data/sft/gsm8k/manifest.json": "041b5f20507a8f447a021ada64493c105b7c96fd91b3abf44a9832dcd827b3ab",
+      "data/sft/mbpp/manifest.json": "b141a30b4cec0defb7fec941a2a3d7422d151e35770f4956205a0cedae0f0bb5",
+      "data/sft/magicoder/manifest.json": "bd343186f6f0b3fc79b635a5477bd30f25e3c72a57829f75343e7dfcc6eb301d",
+      "data/sft/gsm8k_short/manifest.json": "9d0db5e56efee3e4a66ca9427691a1b59c697ac0a5bb12ca40dc4f8f711dbdf9",
+      "data/sft/tiny_full/manifest.json": "f7253d358440d3ef82aa0a6ed747c9dd78f1e1d93600ac40ec7dc317adc0e29f",
+      "data/rl/gsm8k/manifest.json": "e03f6abf66c5ba950e6c2640156436f1f55d9b1f4acce45d08c777a286b96760",
+      "data/rl/mbpp/manifest.json": "8261ef1acc2f7790fd286425fe61614cc118791fea6c8a88fb424415e6da0f82",
+      "data/rl/tinygsm/manifest.json": "063b14ebd41271d7864b6ee92792b0f76bc4bb74729040fb49559e7cb0309eac"
+    },
+    "codeparrot_row": {
+      "row_group": 84,
+      "within_group": 179,
+      "length": 5151,
+      "sha256": "717c9498ab478b41a9dc69461434208aa28e4327310cf7859af8f6010f67a3f1"
+    },
+    "recorded_checkpoints_matching_both": 11,
+    "rl_terminal_step": 251,
+    "candidate_count": 9,
+    "items_per_candidate": 638,
+    "packaged_rl_step": 200,
+    "package_comparison": "Eight of ten files were byte-identical to the release, including the policy weights and tokenizer. Only source build times, stage UIDs and finish times differed.",
+    "rl200_output_comparison": "The full public output file matched F1, F2 and the shared-run RL200 candidate byte for byte.",
+    "package_score": 36.23148874934589,
+    "budget": {
+      "budget_flops": 3e+18,
+      "pretrain_flops": 2.434327350607872e+18,
+      "sft_flops": 3.034794763757814e+17,
+      "rl_flops": 9630909336284640.0,
+      "total_flops": 2.747437736319938e+18,
+      "fraction_of_budget": 0.9158125787733127,
+      "within_budget": true,
+      "data_flops": 0.0
+    }
+  }
+}

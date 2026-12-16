@@ -1,5 +1,5 @@
 {
- "description": "Two independent deterministic replays (Verify36 jobs f1 and f2, one NVIDIA L40S each, NPROC=1) of runs/training_recipe.json. 'identical_checkpoints': saved checkpoints whose weight files are byte-identical between the two replays. 'matches_original_search': checkpoints of replay f1 byte-identical to the run in which the model was selected. 'public_outputs_identical': the two replays' per-problem outputs on the 638 public items are byte-identical.",
+ "description": "Two independent deterministic replays (Verify36 jobs f1 and f2, one NVIDIA L40S each, NPROC=1) of runs/training_recipe.json. 'identical_checkpoints': saved checkpoints whose weight files are byte-identical between the two replays. 'matches_original_search': five checkpoints of replay f1 byte-identical to the run in which the model was selected. The separate init comparison covers the input token embedding digest only. 'public_outputs_identical': the two replays' per-problem outputs on the 638 public items are byte-identical.",
  "identical_checkpoints": [
   "base_checkpoints/np12_base_6000_5260102/model_004500.pt",
   "base_checkpoints/np12_base_6000_5260102/model_006000.pt",
